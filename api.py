@@ -534,15 +534,30 @@ HTML_TEMPLATE = '''
         function handleImageSelect(e) {
             const file = e.target.files[0];
             if(!file) return;
+            
+            // Görsel desteği olmayan bir model seçiliyse otomatik değiştir
+            const visionModels = ['openai/gpt-4o-mini', 'openai/gpt-4o', 'anthropic/claude-3-sonnet', 'google/gemini-pro-vision'];
+            if (!visionModels.includes(selectedModel)) {
+                showToast("Görsel için GPT-4o Mini seçiliyor...");
+                selectedModel = 'openai/gpt-4o-mini';
+                localStorage.setItem('mnz_model', selectedModel);
+                document.getElementById('topModelSelect').value = selectedModel;
+            }
+            
             const reader = new FileReader();
             reader.onload = (event) => {
                 currentImageBase64 = event.target.result;
                 document.getElementById('imagePreview').src = currentImageBase64;
                 document.getElementById('imagePreviewContainer').classList.remove('hidden');
+                showToast("Görsel yüklendi");
+            };
+            reader.onerror = () => {
+                showToast("Görsel yüklenemedi!");
             };
             reader.readAsDataURL(file);
             e.target.value = '';
         }
+        
         function removeImage() {
             currentImageBase64 = null;
             document.getElementById('imagePreviewContainer').classList.add('hidden');
@@ -631,6 +646,11 @@ HTML_TEMPLATE = '''
                     let errMsg = "Bilinmeyen API Hatası";
                     if(errData.error && errData.error.message) errMsg = errData.error.message;
                     else if(typeof errData.error === 'string') errMsg = errData.error;
+                    
+                    // Görsel kaynaklı hata mesajını özelleştir
+                    if (errMsg.includes("image") || errMsg.includes("vision")) {
+                        errMsg = "Seçili model görsel işlemeyi desteklemiyor. Lütfen GPT-4o Mini seçin.";
+                    }
                     throw new Error(errMsg);
                 }
 
@@ -794,12 +814,12 @@ def index():
 def chat_stream():
     data = request.json
     user_msg = data.get('message', '')
-    history = data.get('history',[])
+    history = data.get('history', [])
     
     model = data.get('model', 'nousresearch/hermes-3-llama-3.1-405b')
     image_b64 = data.get('image', None)
 
-    messages =[{"role": "system", "content": PERSONA}]
+    messages = [{"role": "system", "content": PERSONA}]
     
     for h in history[-10:]:
         messages.append({"role": h['role'], "content": h['content']})
@@ -807,7 +827,7 @@ def chat_stream():
     if image_b64:
         messages.append({
             "role": "user",
-            "content":[
+            "content": [
                 {"type": "text", "text": user_msg if user_msg else "Describe this image."},
                 {"type": "image_url", "image_url": {"url": image_b64}}
             ]
@@ -855,4 +875,3 @@ def chat_stream():
 if __name__ == '__main__':
     port = int(os.environ.get("PORT", 5000))
     app.run(host='0.0.0.0', port=port)
-    
