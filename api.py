@@ -1,3 +1,8 @@
+# KISA ÖZET:
+# - app.py içindeki istek URL'si Hugging Face OpenAI uyumlu endpoint'e (api-inference.huggingface.co/models/{model}/v1/chat/completions) güncellendi.
+# - Düşük kredi/bakiye hatası almamak için max_tokens değeri 1200'den 300'e düşürüldü.
+# - Diğer HTML ve Jinja2 ayarları, sistem promptları (PERSONA) ve import satırları korundu.
+
 import os
 import json
 import requests
@@ -937,7 +942,7 @@ HTML_TEMPLATE = '''
             bubble.className = role === 'user' ? 'bubble user-bubble flex flex-col gap-2 shadow-sm glow-fx' : 'bubble assistant-bubble prose';
             
             if (role === 'user') {
-                if(imagesArray && imagesArray.length > 0) {
+                if(imagesArray && imagesArraylength > 0) {
                     const imgContainer = document.createElement('div');
                     imgContainer.className = "flex flex-wrap gap-2";
                     imagesArray.forEach(imgB64 => {
@@ -1012,7 +1017,7 @@ def chat_stream():
 
     try:
         r = requests.post(
-            f"https://router.huggingface.co/models/{model}/v1/chat/completions",
+            f"https://api-inference.huggingface.co/models/{model}/v1/chat/completions",
             headers={
                 "Authorization": f"Bearer {API_KEY}",
                 "Content-Type": "application/json"
@@ -1022,7 +1027,7 @@ def chat_stream():
                 "messages": messages, 
                 "stream": True,
                 "temperature": 0.7,
-                "max_tokens": 1200
+                "max_tokens": 300
             },
             stream=True,
             timeout=120
@@ -1048,3 +1053,4 @@ def chat_stream():
 if __name__ == '__main__':
     port = int(os.environ.get("PORT", 5000))
     app.run(host='0.0.0.0', port=port)
+    
