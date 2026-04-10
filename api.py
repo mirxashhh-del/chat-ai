@@ -214,10 +214,11 @@ HTML_TEMPLATE = '''
             
             <div class="select-wrapper glow-fx">
                 <select id="topModelSelect" onchange="changeModel(this.value)" class="top-model-select">
-                    <option value="deepseek/deepseek-r1:free">DeepSeek R1 (Ücretsiz)</option>
-                    <option value="deepseek/deepseek-chat:free">DeepSeek V3 (Ücretsiz)</option>
+                    <!-- HATA VEREN :free UZANTILARI KALDIRILDI - STABİL MODELLER EKLENDİ -->
+                    <option value="deepseek/deepseek-r1">DeepSeek R1 (Thinking)</option>
+                    <option value="deepseek/deepseek-chat">DeepSeek V3 (Hızlı)</option>
                     <option value="openai/gpt-4o-mini">GPT-4o Mini (Hızlı/Görsel)</option>
-                    <option value="google/gemini-2.0-flash-lite-preview-02-05:free">Gemini 2.0 Flash (Ücretsiz)</option>
+                    <option value="google/gemini-2.5-flash">Gemini 2.5 Flash (Görsel)</option>
                     <option value="moonshotai/moonshot-v1-8k">Kimi AI (Moonshot)</option>
                 </select>
             </div>
@@ -279,13 +280,19 @@ HTML_TEMPLATE = '''
         let activeThreadId = localStorage.getItem('mnz_active_thread');
         let appLang = localStorage.getItem('mnz_lang') || 'TR';
         let isLightMode = localStorage.getItem('mnz_theme') === 'light';
-        let selectedModel = localStorage.getItem('mnz_model') || 'deepseek/deepseek-r1:free';
+        let selectedModel = localStorage.getItem('mnz_model') || 'deepseek/deepseek-r1';
         let userProfile = JSON.parse(localStorage.getItem('mnz_profile')) || { name: 'User' };
         
         let currentImageBase64 = null;
         let skipThinking = false;
         let isGenerating = false;
         let abortController = null;
+
+        // BOZUK MODELİ OTOMATİK DÜZELTME (AUTO-FIX)
+        if (selectedModel.includes(':free') && selectedModel.includes('deepseek')) {
+            selectedModel = 'deepseek/deepseek-r1';
+            localStorage.setItem('mnz_model', selectedModel);
+        }
 
         function encodeCode(code) { return btoa(unescape(encodeURIComponent(code))); }
         function decodeCode(b64) { return decodeURIComponent(escape(atob(b64))); }
@@ -466,9 +473,8 @@ HTML_TEMPLATE = '''
             renderHistoryList();
         }
 
-        // --- SOHBET SİLME FONKSİYONU ---
         window.deleteChat = function(e, id) {
-            e.stopPropagation(); // Tıklamanın diğer div'e gitmesini engeller
+            e.stopPropagation(); 
             if(isGenerating) return;
             
             threads = threads.filter(t => t.id !== id);
@@ -519,7 +525,6 @@ HTML_TEMPLATE = '''
                         <svg class="shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg> 
                         <span class="truncate pr-2">${t.title}</span>
                     </div>
-                    <!-- Silme Butonu (Çöp Kutusu) -->
                     <button onclick="deleteChat(event, '${t.id}')" class="shrink-0 text-gray-500 hover:text-red-500 transition opacity-0 group-hover:opacity-100 p-1 rounded-md hover:bg-red-500/10 glow-fx">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
                     </button>
@@ -625,7 +630,6 @@ HTML_TEMPLATE = '''
                     signal: abortController.signal
                 });
 
-                // HATA YAKALAMA (Error Catching) - Ekrana Yansıtma
                 if(!response.ok) {
                     const errData = await response.json();
                     let errMsg = "Bilinmeyen API Hatası";
@@ -654,7 +658,6 @@ HTML_TEMPLATE = '''
                                 if(!jsonStr) continue;
                                 const data = JSON.parse(jsonStr);
                                 
-                                // Hata chunk'ı gelirse fırlat
                                 if(data.error) throw new Error(data.error.message || "Model Hatası");
                                 if(!data.choices || data.choices.length === 0) continue;
                                 
@@ -720,7 +723,6 @@ HTML_TEMPLATE = '''
             } catch (e) {
                 if(e.name !== 'AbortError') {
                     if(!loaderRemoved) contentDiv.innerHTML = "";
-                    // BAŞARISIZLIK DURUMUNDA EKRANA HATA YANSITILIR
                     contentDiv.innerHTML += `<br><div class="bg-red-500/10 border border-red-500/50 p-3 rounded-lg mt-2 text-sm text-[var(--accent)] font-bold glow-fx">⚠️ Hata: ${e.message}</div>`;
                 }
             } finally {
@@ -797,7 +799,7 @@ def chat_stream():
     data = request.json
     user_msg = data.get('message', '')
     history = data.get('history',[])
-    model = data.get('model', 'deepseek/deepseek-r1:free')
+    model = data.get('model', 'deepseek/deepseek-r1')
     image_b64 = data.get('image', None)
 
     messages =[{"role": "system", "content": PERSONA}]
@@ -836,7 +838,6 @@ def chat_stream():
             timeout=120
         )
 
-        # HATA DURUMU KONTROLÜ (200 OK değilse, Hata JSON'unu Frontend'e Yolla)
         if r.status_code != 200:
             try:
                 err_data = r.json()
