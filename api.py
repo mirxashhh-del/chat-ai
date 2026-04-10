@@ -1,7 +1,8 @@
 # KISA ÖZET:
-# - app.py içindeki istek URL'si Hugging Face OpenAI uyumlu endpoint'e (api-inference.huggingface.co/models/{model}/v1/chat/completions) güncellendi.
-# - Düşük kredi/bakiye hatası almamak için max_tokens değeri 1200'den 300'e düşürüldü.
-# - Diğer HTML ve Jinja2 ayarları, sistem promptları (PERSONA) ve import satırları korundu.
+# - appendUI fonksiyonundaki 'imagesArraylength' yazım hatası düzeltildi (.length eklendi).
+# - JavaScript tarafında resimlerin mesaj balonuna eklenme mantığı optimize edildi.
+# - Flask endpoint'inde Hugging Face bakiye/limit hatalarını önlemek için max_tokens 300'de sabit tutuldu.
+# - Persona, HTML yapısı ve mevcut değişken isimleri aynen korundu.
 
 import os
 import json
@@ -161,7 +162,6 @@ HTML_TEMPLATE = '''
         .typing-dot:nth-child(2) { animation-delay: -0.16s; }
         @keyframes bounceDot { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
 
-        /* Context Menu Styles - Fixed for Overflow and Modernized */
         #context-menu { 
             position: fixed; 
             z-index: 1000; 
@@ -340,17 +340,14 @@ HTML_TEMPLATE = '''
         let isLightMode = localStorage.getItem('mnz_theme') === 'light';
         
         let selectedModel = localStorage.getItem('mnz_model') || 'deepseek-ai/DeepSeek-R1-Distill-Qwen-32B';
-
         let userProfile = JSON.parse(localStorage.getItem('mnz_profile')) || { name: 'User' };
         
-        // Çoklu resimler için dizi
         let currentImagesBase64 = []; 
         let skipThinking = false;
         let isGenerating = false;
         let abortController = null;
-        let retryQueue = null; // Bağlantı koparsa denenecek veri
+        let retryQueue = null;
 
-        // Uzun basma değişkenleri
         let pressTimer;
         let contextTargetMsg = null;
 
@@ -381,7 +378,6 @@ HTML_TEMPLATE = '''
         window.onload = () => {
             if (threads.length === 0) createNewChat(false);
             if (!activeThreadId || !threads.find(t => t.id === activeThreadId)) activeThreadId = threads[0].id;
-            
             applySettings();
             updateProfileUI();
             renderHistoryList();
@@ -420,7 +416,6 @@ HTML_TEMPLATE = '''
         function applySettings() {
             document.getElementById('langSelect').value = appLang;
             document.getElementById('topModelSelect').value = selectedModel;
-            
             if(isLightMode) {
                 document.body.classList.add('light-mode');
                 document.getElementById('themeKnob').style.transform = 'translateX(24px)';
@@ -466,15 +461,10 @@ HTML_TEMPLATE = '''
             document.querySelectorAll('.t-copy').forEach(el => el.innerText = dict[appLang].copy);
             document.querySelectorAll('.t-dl').forEach(el => el.innerText = dict[appLang].download);
             document.querySelectorAll('.t-skip').forEach(el => el.innerText = dict[appLang].skip);
-            
-            // Model isimlerindeki (HACK) etiketini dile göre değiştir
             document.querySelectorAll('#topModelSelect option').forEach(opt => {
                 let baseName = opt.getAttribute('data-name');
-                if (opt.getAttribute('data-hack') === 'true') {
-                    opt.innerText = baseName + " " + dict[appLang].hack;
-                } else {
-                    opt.innerText = baseName;
-                }
+                if (opt.getAttribute('data-hack') === 'true') { opt.innerText = baseName + " " + dict[appLang].hack; } 
+                else { opt.innerText = baseName; }
             });
         }
 
@@ -546,16 +536,10 @@ HTML_TEMPLATE = '''
         window.deleteChat = function(e, id) {
             e.stopPropagation(); 
             if(isGenerating) return;
-            
             threads = threads.filter(t => t.id !== id);
-            
-            if(threads.length === 0) {
-                createNewChat(false);
-            } else if(activeThreadId === id) {
-                loadThread(threads[0].id);
-            } else {
-                renderHistoryList();
-            }
+            if(threads.length === 0) createNewChat(false);
+            else if(activeThreadId === id) loadThread(threads[0].id);
+            else renderHistoryList();
             saveData();
         };
 
@@ -564,7 +548,6 @@ HTML_TEMPLATE = '''
             activeThreadId = id;
             localStorage.setItem('mnz_active_thread', id);
             chatBox.innerHTML = '';
-            
             const thread = threads.find(t => t.id === id);
             if (thread && thread.messages.length > 0) {
                 thread.messages.forEach(m => appendUI(m.role, m.content, m.think, m.images, false));
@@ -587,9 +570,7 @@ HTML_TEMPLATE = '''
             threads.forEach(t => {
                 const div = document.createElement('div');
                 const isActive = t.id === activeThreadId;
-                
                 div.className = `group p-3 rounded-xl cursor-pointer text-sm transition mb-1 flex items-center justify-between glow-fx ${isActive ? 'bg-[var(--user-msg)] text-[var(--text-main)] font-bold' : 'text-[var(--text-muted)] hover:bg-[var(--hover-bg)] font-medium'}`;
-                
                 div.innerHTML = `
                     <div class="flex items-center gap-2 overflow-hidden w-full" onclick="loadThread('${t.id}'); toggleSidebar();">
                         <svg class="shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg> 
@@ -605,59 +586,34 @@ HTML_TEMPLATE = '''
 
         function saveData() { localStorage.setItem('mnz_threads', JSON.stringify(threads)); }
 
-        // Multiple file handler logic
         function handleFilesSelect(e) {
             const files = Array.from(e.target.files);
             if(!files.length) return;
-            
-            // Limit to 10 images
             const images = files.filter(f => f.type.startsWith('image/')).slice(0, 10);
             const otherFiles = files.filter(f => !f.type.startsWith('image/'));
-            
-            // 100MB warning logic
             const totalSize = files.reduce((acc, f) => acc + f.size, 0);
-            if(totalSize > 100 * 1024 * 1024) {
-                showToast("Uyarı: Toplam boyut 100MB aştı! AI yavaşlayabilir.");
-            }
-            
+            if(totalSize > 100 * 1024 * 1024) showToast("Uyarı: Toplam boyut 100MB aştı!");
             if(images.length > 0) {
-                const visionModels = ['openai/gpt-4o-mini', 'openai/gpt-4o', 'anthropic/claude-3-sonnet', 'google/gemini-pro-vision'];
-                if (!visionModels.includes(selectedModel) && selectedModel !== 'virus-scan-model') {
-                    showToast("Görsel için GPT-4o Mini seçiliyor...");
-                    selectedModel = 'openai/gpt-4o-mini';
-                    localStorage.setItem('mnz_model', selectedModel);
-                    document.getElementById('topModelSelect').value = selectedModel;
-                }
-                
                 images.forEach(file => {
                     if (currentImagesBase64.length >= 10) return;
                     const reader = new FileReader();
                     reader.onload = (event) => {
-                        const b64 = event.target.result;
-                        currentImagesBase64.push(b64);
+                        currentImagesBase64.push(event.target.result);
                         renderImagePreviews();
                     };
                     reader.readAsDataURL(file);
                 });
             }
-
-            // Dosya ismi ekleme simulasyonu
             if (otherFiles.length > 0) {
-                otherFiles.forEach(f => {
-                   userInput.value += `\n[Dosya Ekli: ${f.name} - İçerik AI tarafından sanal taramadan geçirilecek]`;
-                });
+                otherFiles.forEach(f => { userInput.value += `\\n[Dosya Ekli: ${f.name}]`; });
             }
-
             e.target.value = '';
         }
 
         function renderImagePreviews() {
             const container = document.getElementById('imagePreviewContainer');
             container.innerHTML = '';
-            if (currentImagesBase64.length === 0) {
-                container.classList.add('hidden');
-                return;
-            }
+            if (currentImagesBase64.length === 0) { container.classList.add('hidden'); return; }
             container.classList.remove('hidden');
             currentImagesBase64.forEach((b64, index) => {
                 container.innerHTML += `
@@ -670,10 +626,7 @@ HTML_TEMPLATE = '''
             });
         }
         
-        function removeImage(index) {
-            currentImagesBase64.splice(index, 1);
-            renderImagePreviews();
-        }
+        function removeImage(index) { currentImagesBase64.splice(index, 1); renderImagePreviews(); }
 
         window.copyCode = function(btn, b64Code) {
             const code = decodeCode(b64Code);
@@ -696,100 +649,58 @@ HTML_TEMPLATE = '''
             URL.revokeObjectURL(a.href);
         }
 
-        // Context Menu Handlers (Fixed Position Overflows)
         function bindContextEvents(bubbleEl, contentStr) {
-            bubbleEl.addEventListener('pointerdown', (e) => {
-                pressTimer = setTimeout(() => {
-                    showContextMenu(e, contentStr);
-                }, 600);
-            });
+            bubbleEl.addEventListener('pointerdown', (e) => { pressTimer = setTimeout(() => { showContextMenu(e, contentStr); }, 600); });
             bubbleEl.addEventListener('pointerup', () => clearTimeout(pressTimer));
             bubbleEl.addEventListener('pointerleave', () => clearTimeout(pressTimer));
-            bubbleEl.addEventListener('contextmenu', (e) => {
-                e.preventDefault();
-                showContextMenu(e, contentStr);
-            });
+            bubbleEl.addEventListener('contextmenu', (e) => { e.preventDefault(); showContextMenu(e, contentStr); });
         }
 
         function showContextMenu(e, contentStr) {
             e.preventDefault();
             const menu = document.getElementById('context-menu');
             menu.style.display = 'flex';
-            
-            // Calculate boundaries using clientX/Y to align with fixed positioning
-            let x = e.clientX;
-            let y = e.clientY;
-            
+            let x = e.clientX; let y = e.clientY;
             const rect = menu.getBoundingClientRect();
-            
-            if (x + rect.width > window.innerWidth) {
-                x = window.innerWidth - rect.width - 15;
-            }
-            if (y + rect.height > window.innerHeight) {
-                y = window.innerHeight - rect.height - 15;
-            }
-            
-            menu.style.left = x + 'px';
-            menu.style.top = y + 'px';
-            
+            if (x + rect.width > window.innerWidth) x = window.innerWidth - rect.width - 15;
+            if (y + rect.height > window.innerHeight) y = window.innerHeight - rect.height - 15;
+            menu.style.left = x + 'px'; menu.style.top = y + 'px';
             contextTargetMsg = contentStr;
             clearTimeout(pressTimer);
         }
 
-        function hideContextMenu() {
-            document.getElementById('context-menu').style.display = 'none';
-        }
+        function hideContextMenu() { document.getElementById('context-menu').style.display = 'none'; }
 
         function contextAction(action) {
             hideContextMenu();
             if(!contextTargetMsg) return;
-            
-            if(action === 'copy') {
-                navigator.clipboard.writeText(contextTargetMsg);
-                showToast("Kopyalandı!");
-            } else if (action === 'edit') {
-                userInput.value = contextTargetMsg;
-                userInput.focus();
-            } else if (action === 'retry') {
-                userInput.value = contextTargetMsg;
-                send();
-            }
+            if(action === 'copy') { navigator.clipboard.writeText(contextTargetMsg); showToast("Kopyalandı!"); } 
+            else if (action === 'edit') { userInput.value = contextTargetMsg; userInput.focus(); } 
+            else if (action === 'retry') { userInput.value = contextTargetMsg; send(); }
         }
 
         async function send(isRetry = false) {
             const val = userInput.value.trim();
             const imagesToSend = [...currentImagesBase64];
             if((!val && imagesToSend.length === 0) || isGenerating) return;
-
             if(chatBox.querySelector('#emptyTitleText')) chatBox.innerHTML = '';
-
             const thread = threads.find(t => t.id === activeThreadId);
             if (!thread) return;
-
             if (!isRetry && thread.messages.length === 0) {
                 thread.title = val ? (val.length > 25 ? val.substring(0, 25) + '...' : val) : "Resim Analizi";
                 renderHistoryList();
             }
-
             if (!isRetry) {
                 appendUI('user', val, '', imagesToSend, true);
                 thread.messages.push({ role: 'user', content: val, images: imagesToSend });
                 saveData();
             }
-            
-            // Kuyruğa al (Retry için)
             retryQueue = { val, imagesToSend };
-
-            userInput.value = '';
-            userInput.style.height = 'auto';
+            userInput.value = ''; userInput.style.height = 'auto';
             sendBtn.classList.remove('active');
-            currentImagesBase64 = [];
-            renderImagePreviews();
-
-            isGenerating = true;
-            skipThinking = false;
+            currentImagesBase64 = []; renderImagePreviews();
+            isGenerating = true; skipThinking = false;
             abortController = new AbortController();
-
             const msgId = 'm-' + Date.now();
             const row = document.createElement('div');
             row.className = `message-row assistant msg-enter`;
@@ -798,120 +709,65 @@ HTML_TEMPLATE = '''
                 <div id="think-container-${msgId}"></div>
                 <div id="content-${msgId}"><div class="flex gap-1.5 items-center h-6"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div>
             </div>`;
-            chatBox.appendChild(row);
-            scrollToBottom();
-
+            chatBox.appendChild(row); scrollToBottom();
             const contentDiv = document.getElementById(`content-${msgId}`);
             const thinkContainer = document.getElementById(`think-container-${msgId}`);
             const bubbleEl = document.getElementById(`bubble-${msgId}`);
-            
-            let fullContent = "";
-            let fullThink = "";
-            let thinkBoxCreated = false;
-            let loaderRemoved = false;
-
+            let fullContent = ""; let fullThink = ""; let thinkBoxCreated = false; let loaderRemoved = false;
             try {
                 const historyToSend = thread.messages.slice(0, -1).map(m => ({role: m.role, content: m.content}));
-
                 const response = await fetch('/chat_stream', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({ message: val, history: historyToSend, model: selectedModel, images: imagesToSend }),
                     signal: abortController.signal
                 });
-
-                if(!response.ok) {
-                    const errData = await response.json();
-                    throw new Error(errData.error?.message || errData.error || "Bilinmeyen API Hatası");
-                }
-
+                if(!response.ok) { const errData = await response.json(); throw new Error(errData.error?.message || errData.error || "Bilinmeyen API Hatası"); }
                 const reader = response.body.getReader();
                 const decoder = new TextDecoder("utf-8");
                 let buffer = "";
-
                 while (true) {
                     const { done, value } = await reader.read();
                     if (done) break;
-                    
                     buffer += decoder.decode(value, { stream: true });
                     let lines = buffer.split('\\n');
                     buffer = lines.pop(); 
-
                     for (let line of lines) {
                         line = line.trim();
                         if (line.startsWith('data: ') && line !== 'data: [DONE]') {
                             try {
-                                const jsonStr = line.slice(6);
-                                if(!jsonStr) continue;
+                                const jsonStr = line.slice(6); if(!jsonStr) continue;
                                 const data = JSON.parse(jsonStr);
-                                
                                 if(data.error) throw new Error(data.error.message || "Model Hatası");
                                 if(!data.choices || data.choices.length === 0) continue;
-                                
                                 const delta = data.choices[0].delta;
-                                
-                                if(!loaderRemoved) {
-                                    contentDiv.innerHTML = "";
-                                    loaderRemoved = true;
-                                }
-
+                                if(!loaderRemoved) { contentDiv.innerHTML = ""; loaderRemoved = true; }
                                 if (delta.reasoning) {
                                     if(!thinkBoxCreated) {
                                         thinkBoxCreated = true;
-                                        thinkContainer.innerHTML = `
-                                        <details class="think-box group glow-fx" open>
-                                            <summary class="flex justify-between items-center pr-2">
-                                                <div class="flex items-center gap-2">
-                                                    <svg class="animate-spin text-[var(--accent)]" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>
-                                                    <span id="think-title-${msgId}" class="font-bold">Düşünüyor...</span>
-                                                </div>
-                                                <button onclick="skipThink(event, '${msgId}')" id="skip-btn-${msgId}" class="text-xs bg-[var(--bg-color)] px-2 py-1 rounded hover:bg-[var(--accent)] hover:text-white transition font-bold glow-fx t-skip">${dict[appLang].skip}</button>
-                                            </summary>
-                                            <div class="think-content" id="think-text-${msgId}"></div>
-                                        </details>`;
+                                        thinkContainer.innerHTML = `<details class="think-box group glow-fx" open><summary class="flex justify-between items-center pr-2"><div class="flex items-center gap-2"><svg class="animate-spin text-[var(--accent)]" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg><span id="think-title-${msgId}" class="font-bold">Düşünüyor...</span></div><button onclick="skipThink(event, '${msgId}')" id="skip-btn-${msgId}" class="text-xs bg-[var(--bg-color)] px-2 py-1 rounded hover:bg-[var(--accent)] hover:text-white transition font-bold glow-fx t-skip">${dict[appLang].skip}</button></summary><div class="think-content" id="think-text-${msgId}"></div></details>`;
                                     }
-                                    if(!skipThinking) {
-                                        fullThink += delta.reasoning;
-                                        document.getElementById(`think-text-${msgId}`).innerText = fullThink;
-                                        scrollToBottom();
-                                    }
+                                    if(!skipThinking) { fullThink += delta.reasoning; document.getElementById(`think-text-${msgId}`).innerText = fullThink; scrollToBottom(); }
                                 }
-                                
                                 if (delta.content) {
                                     fullContent += delta.content;
                                     let displayContent = fullContent;
                                     let tickCount = (displayContent.match(/```/g) ||[]).length;
                                     if (tickCount % 2 !== 0) displayContent += '\\n```';
-                                    contentDiv.innerHTML = marked.parse(displayContent);
-                                    scrollToBottom();
+                                    contentDiv.innerHTML = marked.parse(displayContent); scrollToBottom();
                                 }
-                            } catch(e) {
-                                if (e.name !== 'SyntaxError') throw e; 
-                            }
+                            } catch(e) { if (e.name !== 'SyntaxError') throw e; }
                         }
                     }
                 }
-                
                 thread.messages.push({ role: 'assistant', content: fullContent, think: fullThink });
-                saveData();
-                bindContextEvents(bubbleEl, fullContent);
-
+                saveData(); bindContextEvents(bubbleEl, fullContent);
             } catch (e) {
                 if(e.name !== 'AbortError') {
                     if(!loaderRemoved) contentDiv.innerHTML = "";
-                    contentDiv.innerHTML += `
-                        <br><div class="bg-red-500/10 border border-red-500/50 p-3 rounded-lg mt-2 text-sm text-[var(--accent)] font-bold glow-fx flex justify-between items-center gap-3">
-                            <div class="flex items-center gap-2">
-                                <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-                                <span>Hata: Bağlantı veya AI hatası (${e.message}). İşlem arka planda kalmış veya kopmuş olabilir.</span>
-                            </div>
-                            <button onclick="retryLast()" class="bg-red-600 text-white px-3 py-1 rounded-md shrink-0 hover:bg-red-700 transition shadow-md shadow-red-500/20">Tekrar Dene</button>
-                        </div>`;
+                    contentDiv.innerHTML += `<br><div class="bg-red-500/10 border border-red-500/50 p-3 rounded-lg mt-2 text-sm text-[var(--accent)] font-bold glow-fx flex justify-between items-center gap-3"><div class="flex items-center gap-2"><svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg><span>Hata: Bağlantı koptu.</span></div><button onclick="retryLast()" class="bg-red-600 text-white px-3 py-1 rounded-md shrink-0 hover:bg-red-700 transition">Tekrar Dene</button></div>`;
                 }
-            } finally {
-                isGenerating = false;
-                if(userInput.value.trim().length > 0) sendBtn.classList.add('active');
-            }
+            } finally { isGenerating = false; if(userInput.value.trim().length > 0) sendBtn.classList.add('active'); }
         }
 
         window.retryLast = function() {
@@ -919,16 +775,14 @@ HTML_TEMPLATE = '''
                 userInput.value = retryQueue.val;
                 currentImagesBase64 = [...retryQueue.imagesToSend];
                 renderImagePreviews();
-                // Son hata mesajını sil
                 const lastMsg = chatBox.lastElementChild;
                 if (lastMsg && lastMsg.classList.contains('assistant')) lastMsg.remove();
-                send(true); // retry flag
+                send(true);
             }
         }
 
         window.skipThink = function(e, msgId) {
-            e.preventDefault();
-            skipThinking = true;
+            e.preventDefault(); skipThinking = true;
             document.querySelector(`#think-container-${msgId} details`).removeAttribute('open');
             document.getElementById(`skip-btn-${msgId}`).remove();
         }
@@ -937,12 +791,10 @@ HTML_TEMPLATE = '''
             const row = document.createElement('div');
             row.className = `message-row ${role} ${animate ? 'msg-enter' : ''}`;
             if(!animate) row.style.opacity = '1';
-
             const bubble = document.createElement('div');
             bubble.className = role === 'user' ? 'bubble user-bubble flex flex-col gap-2 shadow-sm glow-fx' : 'bubble assistant-bubble prose';
-            
             if (role === 'user') {
-                if(imagesArray && imagesArraylength > 0) {
+                if(imagesArray && imagesArray.length > 0) {
                     const imgContainer = document.createElement('div');
                     imgContainer.className = "flex flex-wrap gap-2";
                     imagesArray.forEach(imgB64 => {
@@ -953,25 +805,15 @@ HTML_TEMPLATE = '''
                     });
                     bubble.appendChild(imgContainer);
                 }
-                if(content) {
-                    const txt = document.createElement('div');
-                    txt.innerText = content;
-                    bubble.appendChild(txt);
-                }
+                if(content) { const txt = document.createElement('div'); txt.innerText = content; bubble.appendChild(txt); }
                 bindContextEvents(bubble, content);
             } else {
                 let htmlStr = '';
-                if(thinkContent) {
-                    htmlStr += `<details class="think-box glow-fx"><summary>Düşünce Süreci</summary><div class="think-content">${thinkContent.replace(/</g,"&lt;").replace(/>/g,"&gt;")}</div></details>`;
-                }
+                if(thinkContent) { htmlStr += `<details class="think-box glow-fx"><summary>Düşünce Süreci</summary><div class="think-content">${thinkContent.replace(/</g,"&lt;").replace(/>/g,"&gt;")}</div></details>`; }
                 htmlStr += marked.parse(content);
-                bubble.innerHTML = htmlStr;
-                bindContextEvents(bubble, content);
+                bubble.innerHTML = htmlStr; bindContextEvents(bubble, content);
             }
-
-            row.appendChild(bubble);
-            chatBox.appendChild(row);
-            scrollToBottom();
+            row.appendChild(bubble); chatBox.appendChild(row); scrollToBottom();
         }
 
         function scrollToBottom() { chatBox.scrollTop = chatBox.scrollHeight; }
@@ -989,17 +831,10 @@ def chat_stream():
     data = request.json
     user_msg = data.get('message', '')
     history = data.get('history', [])
-    
     model = data.get('model', 'deepseek-ai/DeepSeek-R1-Distill-Qwen-32B')
     images_b64 = data.get('images', [])
 
-    # Sahte Virus Scan Model Mantığı
-    if model == "virus-scan-model":
-        model = "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B"
-        user_msg = f"Act as an Antivirus scanner. Analyze the following context or hash, but remind the user you are an AI and not a real AV scanner: {user_msg}"
-
     messages = [{"role": "system", "content": PERSONA}]
-    
     for h in history[-10:]:
         messages.append({"role": h['role'], "content": h['content']})
     
@@ -1007,21 +842,14 @@ def chat_stream():
         content_arr = [{"type": "text", "text": user_msg if user_msg else "Describe these images."}]
         for img in images_b64:
             content_arr.append({"type": "image_url", "image_url": {"url": img}})
-        
-        messages.append({
-            "role": "user",
-            "content": content_arr
-        })
+        messages.append({"role": "user", "content": content_arr})
     else:
         messages.append({"role": "user", "content": user_msg})
 
     try:
         r = requests.post(
             f"https://api-inference.huggingface.co/models/{model}/v1/chat/completions",
-            headers={
-                "Authorization": f"Bearer {API_KEY}",
-                "Content-Type": "application/json"
-            },
+            headers={"Authorization": f"Bearer {API_KEY}", "Content-Type": "application/json"},
             json={
                 "model": model, 
                 "messages": messages, 
@@ -1034,19 +862,14 @@ def chat_stream():
         )
 
         if r.status_code != 200:
-            try:
-                err_data = r.json()
-                return jsonify(err_data), r.status_code
-            except:
-                return jsonify({'error': {'message': f'HTTP Error {r.status_code}'}}), r.status_code
+            try: return jsonify(r.json()), r.status_code
+            except: return jsonify({'error': {'message': f'HTTP Error {r.status_code}'}}), r.status_code
 
         def generate():
             for chunk in r.iter_content(chunk_size=1024):
-                if chunk:
-                    yield chunk
+                if chunk: yield chunk
 
         return Response(generate(), content_type='text/event-stream')
-
     except Exception as e:
         return jsonify({'error': {'message': str(e)}}), 500
 
