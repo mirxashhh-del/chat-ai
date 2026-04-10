@@ -82,27 +82,21 @@ HTML_TEMPLATE = '''
 
         body { background-color: var(--bg-color); color: var(--text-main); font-family: 'Inter', sans-serif; height: 100svh; display: flex; overflow: hidden; margin: 0; transition: background-color 0.4s ease, color 0.4s ease; -webkit-tap-highlight-color: transparent; }
         
-        @keyframes springUp {
-            0% { opacity: 0; transform: translateY(20px) scale(0.95); }
-            60% { opacity: 1; transform: translateY(-2px) scale(1.02); }
-            100% { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        @keyframes popIn {
-            0% { opacity: 0; transform: scale(0.9) translateY(10px); }
-            100% { opacity: 1; transform: scale(1) translateY(0); }
+        @keyframes springUp { 0% { opacity: 0; transform: translateY(20px) scale(0.95); } 60% { opacity: 1; transform: translateY(-2px) scale(1.02); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+        @keyframes popIn { 0% { opacity: 0; transform: scale(0.9) translateY(10px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+        
+        /* Flow Down Animation for Lang Menu */
+        @keyframes flowDown {
+            0% { opacity: 0; transform: translateY(-10px) scaleY(0.8); transform-origin: top; }
+            100% { opacity: 1; transform: translateY(0) scaleY(1); transform-origin: top; }
         }
 
         .msg-enter { animation: springUp 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
         .modal-enter { animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        .flow-down { animation: flowDown 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
 
-        .glow-fx {
-            border: 1px solid var(--border-color);
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        .glow-fx:hover, .glow-fx:focus-within {
-            border-color: var(--glow-color) !important;
-            box-shadow: 0 0 8px var(--glow-shadow) !important;
-        }
+        .glow-fx { border: 1px solid var(--border-color); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .glow-fx:hover, .glow-fx:focus-within { border-color: var(--glow-color) !important; box-shadow: 0 0 8px var(--glow-shadow) !important; }
 
         #sidebar { background-color: var(--sidebar-bg); transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1); border-right: 1px solid var(--border-color); }
         .sidebar-open { transform: translateX(0) !important; }
@@ -139,9 +133,7 @@ HTML_TEMPLATE = '''
 
         .prose pre { background: var(--code-bg); padding: 0; border-radius: 12px; overflow: hidden; margin: 12px 0; }
         .prose code { color: #e2e8f0; font-family: monospace; font-size: 13px; }
-        .prose p { margin-bottom: 10px; }
-        .prose p:last-child { margin-bottom: 0; }
-
+        
         details.think-box { margin-bottom: 12px; border-radius: 12px; overflow: hidden; transition: 0.3s; }
         details.think-box summary { padding: 10px 14px; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--text-muted); display: flex; align-items: center; justify-content: space-between; list-style: none; user-select: none; transition: 0.3s; }
         details.think-box summary::-webkit-details-marker { display: none; }
@@ -156,39 +148,68 @@ HTML_TEMPLATE = '''
         .typing-dot:nth-child(2) { animation-delay: -0.16s; }
         @keyframes bounceDot { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
 
-        /* Context Menu Styles - Fixed for Overflow and Modernized */
-        #context-menu { 
-            position: fixed; 
-            z-index: 1000; 
-            background: var(--modal-bg); 
-            border: 1px solid var(--border-color); 
-            border-radius: 12px; 
-            box-shadow: 0 10px 25px rgba(0,0,0,0.5); 
-            display: none; 
-            flex-direction: column; 
-            min-width: 140px; 
-            overflow: hidden; 
-            padding: 4px;
-        }
-        .context-item { 
-            padding: 10px 14px; 
-            font-size: 13px; 
-            font-weight: 600;
-            color: var(--text-main); 
-            cursor: pointer; 
-            display: flex; 
-            align-items: center; 
-            gap: 10px; 
-            transition: 0.2s; 
-            border-radius: 8px;
-        }
-        .context-item:hover { 
-            background: var(--hover-bg); 
-            color: var(--accent); 
-        }
+        #context-menu { position: fixed; z-index: 1000; background: var(--modal-bg); border: 1px solid var(--border-color); border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); display: none; flex-direction: column; min-width: 140px; overflow: hidden; padding: 4px; }
+        .context-item { padding: 10px 14px; font-size: 13px; font-weight: 600; color: var(--text-main); cursor: pointer; display: flex; align-items: center; gap: 10px; transition: 0.2s; border-radius: 8px; }
+        .context-item:hover { background: var(--hover-bg); color: var(--accent); }
+
+        /* Auth Screen Styles */
+        .auth-container { background: var(--modal-bg); border: 1px solid var(--border-color); box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+        .auth-input { width: 100%; background: var(--input-bg); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px 16px; outline: none; transition: 0.3s; font-size: 14px; }
+        .auth-input:focus { border-color: var(--glow-color); box-shadow: 0 0 8px var(--glow-shadow); }
+        
+        .lang-dropdown-btn { background: var(--input-bg); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 8px; padding: 4px 10px; font-size: 12px; font-weight: bold; cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 4px;}
+        .lang-dropdown-btn:hover { border-color: var(--glow-color); }
+        .lang-menu-box { position: absolute; top: calc(100% + 5px); left: 0; background: var(--modal-bg); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; z-index: 10; display: none; min-width: 60px; box-shadow: 0 10px 20px rgba(0,0,0,0.5); }
+        .lang-menu-item { padding: 8px 12px; font-size: 12px; font-weight: bold; cursor: pointer; text-align: center; border-bottom: 1px solid var(--border-color); transition: 0.2s; }
+        .lang-menu-item:last-child { border-bottom: none; }
+        .lang-menu-item:hover { background: var(--hover-bg); color: var(--accent); }
     </style>
 </head>
 <body>
+
+    <!-- AUTHENTICATION OVERLAY -->
+    <div id="auth-overlay" class="fixed inset-0 z-[100] flex items-center justify-center bg-[var(--bg-color)] transition-opacity duration-500">
+        <div class="auth-container w-full max-w-sm rounded-3xl p-8 relative flex flex-col gap-5 modal-enter">
+            
+            <!-- Left Lang Button -->
+            <div class="absolute top-6 left-6 relative w-max">
+                <button onclick="toggleAuthLangMenu()" class="lang-dropdown-btn">
+                    <span id="currentAuthLang">TR</span>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg>
+                </button>
+                <div id="authLangMenu" class="lang-menu-box">
+                    <div class="lang-menu-item" onclick="selectAuthLang('TR')">TR</div>
+                    <div class="lang-menu-item" onclick="selectAuthLang('EN')">EN</div>
+                    <div class="lang-menu-item" onclick="selectAuthLang('RU')">RU</div>
+                </div>
+            </div>
+
+            <div class="text-center mt-6">
+                <div class="w-16 h-16 mx-auto bg-[var(--hover-bg)] rounded-2xl flex items-center justify-center mb-4 border border-[var(--border-color)] shadow-lg shadow-red-500/20">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                </div>
+                <h2 id="authTitle" class="text-2xl font-bold tracking-wide" data-i18n="authRegTitle">Sisteme Kayıt Ol</h2>
+                <p id="authSubtitle" class="text-xs text-[var(--text-muted)] mt-1" data-i18n="authRegSub">Terminal ağına bağlanmak için bilgilerinizi girin.</p>
+            </div>
+
+            <div class="space-y-4 mt-2">
+                <div>
+                    <input type="email" id="authEmail" class="auth-input" placeholder="E-Mail Adresi">
+                </div>
+                <div>
+                    <input type="password" id="authPass" class="auth-input" placeholder="Şifre">
+                </div>
+                <button onclick="processAuth()" id="authMainBtn" class="w-full bg-[var(--text-main)] text-[var(--bg-color)] font-bold py-3 rounded-xl hover:bg-[var(--accent)] hover:text-white transition-all shadow-lg glow-fx" data-i18n="authBtnReg">
+                    Kayıt Ol ve Giriş Yap
+                </button>
+            </div>
+
+            <div class="text-center text-sm">
+                <span class="text-[var(--text-muted)] cursor-pointer hover:text-[var(--text-main)] transition" onclick="toggleAuthMode()" id="authSwitchBtn" data-i18n="authSwitchLog">Zaten hesabın var mı? Giriş yap.</span>
+            </div>
+        </div>
+    </div>
+    <!-- END AUTH -->
 
     <div id="sidebar-overlay" class="fixed inset-0 glass-overlay z-40 hidden opacity-0" onclick="toggleSidebar()"></div>
 
@@ -211,8 +232,8 @@ HTML_TEMPLATE = '''
                 <div class="flex items-center gap-3">
                     <div id="userAvatar" class="w-9 h-9 rounded-full bg-[var(--accent)] flex items-center justify-center font-bold text-sm text-white shadow-lg shadow-red-500/20 transition-transform hover:scale-110">U</div>
                     <div class="flex flex-col">
-                        <span id="userNameDisplay" class="text-sm font-bold text-[var(--text-main)]">User</span>
-                        <span class="text-[10px] text-[var(--text-muted)] uppercase tracking-wider">MNZ Hacker</span>
+                        <span id="userNameDisplay" class="text-sm font-bold text-[var(--text-main)] truncate max-w-[120px]">User</span>
+                        <span id="userCodeDisplay" class="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-mono">MNZ Hacker</span>
                     </div>
                 </div>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
@@ -223,13 +244,17 @@ HTML_TEMPLATE = '''
     <div id="modal-container" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4 glass-overlay">
         <div id="account-modal" class="modal-content w-full max-w-xs rounded-2xl shadow-2xl relative z-10 hidden flex-col overflow-hidden">
             <div class="p-4 border-b border-[var(--border-color)] flex justify-between items-center bg-[var(--sidebar-bg)]">
-                <h3 class="font-bold text-[var(--text-main)]">Hesap Ayarları</h3>
+                <h3 class="font-bold text-[var(--text-main)]" data-i18n="accountSettings">Hesap Ayarları</h3>
                 <button onclick="closeModals()" class="action-btn glow-fx"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
             </div>
             <div class="p-5 space-y-4">
                 <div class="flex flex-col gap-2">
-                    <label class="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Kullanıcı Adı</label>
+                    <label class="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider" data-i18n="usernameLabel">Kullanıcı Adı</label>
                     <input type="text" id="usernameInput" class="glow-fx w-full bg-[var(--input-bg)] text-[var(--text-main)] rounded-lg p-2.5 outline-none transition" placeholder="Adınızı girin...">
+                </div>
+                <div class="flex flex-col gap-2">
+                    <label class="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider" data-i18n="uniqueCodeLabel">Özel Kodun</label>
+                    <input type="text" id="userCodeInput" class="w-full bg-transparent text-[var(--text-main)] font-mono text-sm opacity-50 outline-none" disabled>
                 </div>
                 <div class="flex justify-between items-center pt-2 border-t border-[var(--border-color)]">
                     <span class="text-sm font-medium">Tema / Theme</span>
@@ -237,7 +262,7 @@ HTML_TEMPLATE = '''
                         <div id="themeKnob" class="w-4 h-4 bg-white rounded-full absolute top-1 left-1 transition-transform duration-300 shadow-sm"></div>
                     </button>
                 </div>
-                <div class="flex justify-between items-center pb-2">
+                <div class="flex justify-between items-center">
                     <span class="text-sm font-medium">Dil / Lang</span>
                     <select id="langSelect" onchange="changeLang(this.value)" class="bg-[var(--input-bg)] text-[var(--text-main)] rounded-md p-1 outline-none text-sm cursor-pointer glow-fx">
                         <option value="TR">TR</option>
@@ -245,7 +270,12 @@ HTML_TEMPLATE = '''
                         <option value="RU">RU</option>
                     </select>
                 </div>
-                <button onclick="saveAccount()" class="w-full bg-[var(--accent)] text-white font-bold py-2.5 rounded-xl hover:opacity-90 transition shadow-lg shadow-red-500/20 glow-fx">Kaydet</button>
+                <div class="pt-2 flex gap-2">
+                    <button onclick="saveAccount()" class="flex-1 bg-[var(--accent)] text-white font-bold py-2.5 rounded-xl hover:opacity-90 transition shadow-lg shadow-red-500/20 glow-fx" data-i18n="saveBtn">Kaydet</button>
+                    <button onclick="logout()" class="px-3 bg-[var(--hover-bg)] text-[var(--text-muted)] font-bold rounded-xl hover:bg-red-500/20 hover:text-red-500 transition glow-fx" title="Çıkış Yap">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -273,10 +303,9 @@ HTML_TEMPLATE = '''
 
         <main class="chat-container relative" id="chatBox"></main>
 
-        <footer id="input-area" class="w-full shrink-0 z-20 relative">
+        <footer id="input-area" class="w-full shrink-0 z-20 relative hidden">
             <div class="w-full max-w-3xl mx-auto input-wrapper glow-fx shadow-lg">
-                <div id="imagePreviewContainer" class="hidden flex flex-wrap items-center gap-2 mb-2 p-1">
-                </div>
+                <div id="imagePreviewContainer" class="hidden flex flex-wrap items-center gap-2 mb-2 p-1"></div>
 
                 <div class="flex items-center gap-2 mb-2 px-1">
                     <button id="thinkBtn" onclick="toggleFeature(this, 'Think')" class="text-[var(--bg-color)] bg-[var(--text-main)] px-3 py-1.5 rounded-full text-[13px] font-bold flex items-center gap-1.5 transition glow-fx">
@@ -304,7 +333,7 @@ HTML_TEMPLATE = '''
         </footer>
     </div>
 
-    <div id="marina-toast" class="fixed top-20 left-1/2 transform -translate-x-1/2 bg-[var(--text-main)] text-[var(--bg-color)] px-5 py-2 rounded-full text-xs font-bold shadow-2xl z-[70] transition-all duration-300 opacity-0 scale-90 pointer-events-none border border-[var(--border-color)]"></div>
+    <div id="marina-toast" class="fixed top-20 left-1/2 transform -translate-x-1/2 bg-[var(--text-main)] text-[var(--bg-color)] px-5 py-2 rounded-full text-xs font-bold shadow-2xl z-[150] transition-all duration-300 opacity-0 scale-90 pointer-events-none border border-[var(--border-color)]"></div>
 
     <div id="context-menu">
         <div class="context-item" onclick="contextAction('copy')">
@@ -323,28 +352,42 @@ HTML_TEMPLATE = '''
 
     <script>
         const dict = {
-            TR: { newChat: "Yeni Sohbet", history: "Geçmiş Sohbetler", think: "Think", search: "Search", footerText: "AI modelleri hata yapabilir. Önemli bilgileri doğrulayın.", placeholder: "MNZ'ye mesaj gönder...", emptyTitle: "Nasıl yardımcı olabilirim?", copy: "Kopyala", edit: "Düzenle", retry: "Yeniden Dene", download: "İndir", skip: "Atla" },
-            EN: { newChat: "New Chat", history: "Chat History", think: "Think", search: "Search", footerText: "AI models can make mistakes. Verify important information.", placeholder: "Message MNZ...", emptyTitle: "How can I help you?", copy: "Copy", edit: "Edit", retry: "Retry", download: "Download", skip: "Skip" },
-            RU: { newChat: "Новый чат", history: "История чатов", think: "Думать", search: "Поиск", footerText: "ИИ может ошибаться. Проверяйте информацию.", placeholder: "Сообщение MNZ...", emptyTitle: "Чем могу помочь?", copy: "Копировать", edit: "Изменить", retry: "Повторить", download: "Скачать", skip: "Пропустить" }
+            TR: { 
+                newChat: "Yeni Sohbet", history: "Geçmiş Sohbetler", think: "Think", search: "Search", footerText: "AI modelleri hata yapabilir. Önemli bilgileri doğrulayın.", placeholder: "MNZ'ye mesaj gönder...", emptyTitle: "Nasıl yardımcı olabilirim?", copy: "Kopyala", edit: "Düzenle", retry: "Yeniden Dene", download: "İndir", skip: "Atla", accountSettings: "Hesap Ayarları", usernameLabel: "Kullanıcı Adı", uniqueCodeLabel: "Özel Kodun", saveBtn: "Kaydet",
+                authRegTitle: "Sisteme Kayıt Ol", authRegSub: "Terminal ağına bağlanmak için bilgilerinizi girin.", authLogTitle: "Sisteme Giriş Yap", authLogSub: "Tekrar hoş geldin. Bağlantı kuruluyor...", authEmailHold: "E-Mail Adresi", authPassHold: "Şifre", authBtnReg: "Kayıt Ol ve Giriş Yap", authBtnLog: "Sisteme Bağlan", authSwitchLog: "Zaten hesabın var mı? Giriş yap.", authSwitchReg: "Hesabın yok mu? Kayıt ol."
+            },
+            EN: { 
+                newChat: "New Chat", history: "Chat History", think: "Think", search: "Search", footerText: "AI models can make mistakes. Verify important information.", placeholder: "Message MNZ...", emptyTitle: "How can I help you?", copy: "Copy", edit: "Edit", retry: "Retry", download: "Download", skip: "Skip", accountSettings: "Account Settings", usernameLabel: "Username", uniqueCodeLabel: "Unique Code", saveBtn: "Save",
+                authRegTitle: "Register to System", authRegSub: "Enter credentials to connect to the terminal network.", authLogTitle: "Login to System", authLogSub: "Welcome back. Establishing connection...", authEmailHold: "Email Address", authPassHold: "Password", authBtnReg: "Register & Login", authBtnLog: "Connect to System", authSwitchLog: "Already have an account? Login.", authSwitchReg: "Don't have an account? Register."
+            },
+            RU: { 
+                newChat: "Новый чат", history: "История чатов", think: "Думать", search: "Поиск", footerText: "ИИ может ошибаться. Проверяйте информацию.", placeholder: "Сообщение MNZ...", emptyTitle: "Чем могу помочь?", copy: "Копировать", edit: "Изменить", retry: "Повторить", download: "Скачать", skip: "Пропустить", accountSettings: "Настройки аккаунта", usernameLabel: "Имя пользователя", uniqueCodeLabel: "Уникальный код", saveBtn: "Сохранить",
+                authRegTitle: "Регистрация в системе", authRegSub: "Введите данные для подключения к терминалу.", authLogTitle: "Вход в систему", authLogSub: "С возвращением. Установка соединения...", authEmailHold: "Адрес электронной почты", authPassHold: "Пароль", authBtnReg: "Регистрация и вход", authBtnLog: "Подключиться к системе", authSwitchLog: "Уже есть аккаунт? Войти.", authSwitchReg: "Нет аккаунта? Зарегистрироваться."
+            }
         };
 
-        let threads = JSON.parse(localStorage.getItem('mnz_threads')) ||[];
-        let activeThreadId = localStorage.getItem('mnz_active_thread');
+        // --- AUTH & LOCALSTORAGE LOGIC ---
         let appLang = localStorage.getItem('mnz_lang') || 'TR';
         let isLightMode = localStorage.getItem('mnz_theme') === 'light';
-        
         let selectedModel = localStorage.getItem('mnz_model') || 'nousresearch/hermes-3-llama-3.1-405b';
-
-        let userProfile = JSON.parse(localStorage.getItem('mnz_profile')) || { name: 'User' };
         
-        // Çoklu resimler için dizi
+        let usersDB = JSON.parse(localStorage.getItem('mnz_users')) || [];
+        let sessionCode = localStorage.getItem('mnz_session_code');
+        let currentUser = null;
+        let authMode = 'register'; // 'register' or 'login'
+
+        // Sıkı kayıtlı Email/Pass (History/DB silinse bile inputa düşer)
+        let persistentEmail = localStorage.getItem('mnz_last_email') || '';
+        let persistentPass = localStorage.getItem('mnz_last_pass') || '';
+
+        // App variables
+        let threads = [];
+        let activeThreadId = null;
         let currentImagesBase64 = []; 
         let skipThinking = false;
         let isGenerating = false;
         let abortController = null;
-        let retryQueue = null; // Bağlantı koparsa denenecek veri
-
-        // Uzun basma değişkenleri
+        let retryQueue = null;
         let pressTimer;
         let contextTargetMsg = null;
 
@@ -373,19 +416,156 @@ HTML_TEMPLATE = '''
         marked.setOptions({ renderer: renderer });
 
         window.onload = () => {
+            applySettings();
+            
+            // Eğer daha önceden çakılı mail/şifre varsa inputlara otomatik doldur
+            document.getElementById('authEmail').value = persistentEmail;
+            document.getElementById('authPass').value = persistentPass;
+
+            if (sessionCode) {
+                currentUser = usersDB.find(u => u.code === sessionCode);
+            }
+
+            if (!currentUser) {
+                // Auth ekranını göster
+                document.getElementById('auth-overlay').classList.remove('hidden');
+                updateLanguageUI(); 
+            } else {
+                initMainApp();
+            }
+        };
+
+        // --- AUTH FUNCTIONS ---
+        function generateUniqueCode() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            const nums = '0123456789';
+            let code;
+            while(true) {
+                code = '';
+                for(let i=0; i<4; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
+                for(let i=0; i<2; i++) code += nums.charAt(Math.floor(Math.random() * nums.length));
+                if (!usersDB.find(u => u.code === code)) break; // Eşsizse çık
+            }
+            return code;
+        }
+
+        function toggleAuthMode() {
+            authMode = authMode === 'register' ? 'login' : 'register';
+            const title = document.getElementById('authTitle');
+            const sub = document.getElementById('authSubtitle');
+            const btn = document.getElementById('authMainBtn');
+            const swBtn = document.getElementById('authSwitchBtn');
+
+            title.innerText = authMode === 'register' ? dict[appLang].authRegTitle : dict[appLang].authLogTitle;
+            sub.innerText = authMode === 'register' ? dict[appLang].authRegSub : dict[appLang].authLogSub;
+            btn.innerText = authMode === 'register' ? dict[appLang].authBtnReg : dict[appLang].authBtnLog;
+            swBtn.innerText = authMode === 'register' ? dict[appLang].authSwitchLog : dict[appLang].authSwitchReg;
+            
+            title.setAttribute('data-i18n', authMode === 'register' ? 'authRegTitle' : 'authLogTitle');
+            sub.setAttribute('data-i18n', authMode === 'register' ? 'authRegSub' : 'authLogSub');
+            btn.setAttribute('data-i18n', authMode === 'register' ? 'authBtnReg' : 'authBtnLog');
+            swBtn.setAttribute('data-i18n', authMode === 'register' ? 'authSwitchLog' : 'authSwitchReg');
+        }
+
+        function toggleAuthLangMenu() {
+            const menu = document.getElementById('authLangMenu');
+            if (menu.style.display === 'block') {
+                menu.style.display = 'none';
+                menu.classList.remove('flow-down');
+            } else {
+                menu.style.display = 'block';
+                menu.classList.add('flow-down');
+            }
+        }
+
+        function selectAuthLang(lang) {
+            document.getElementById('authLangMenu').style.display = 'none';
+            changeLang(lang);
+        }
+
+        function processAuth() {
+            const email = document.getElementById('authEmail').value.trim();
+            const pass = document.getElementById('authPass').value.trim();
+
+            if (!email || !pass) {
+                showToast("Lütfen e-mail ve şifre girin.");
+                return;
+            }
+
+            // Güçlü hafıza: Girdiği an LocalStorage'a kalıcı olarak çakıyoruz.
+            localStorage.setItem('mnz_last_email', email);
+            localStorage.setItem('mnz_last_pass', pass);
+
+            if (authMode === 'register') {
+                // Kayıt mantığı
+                if (usersDB.find(u => u.email === email)) {
+                    showToast("Bu email zaten kayıtlı! Giriş yapmayı deneyin.");
+                    return;
+                }
+                const newCode = generateUniqueCode();
+                const newUser = {
+                    email: email,
+                    pass: pass,
+                    code: newCode,
+                    name: email.split('@')[0]
+                };
+                usersDB.push(newUser);
+                localStorage.setItem('mnz_users', JSON.stringify(usersDB));
+                currentUser = newUser;
+                showToast("Kayıt başarılı! Kod: " + newCode);
+            } else {
+                // Giriş mantığı
+                const user = usersDB.find(u => u.email === email && u.pass === pass);
+                if (!user) {
+                    showToast("Email veya şifre hatalı!");
+                    return;
+                }
+                currentUser = user;
+                showToast("Giriş yapıldı! Hoş geldin.");
+            }
+
+            // Oturumu aç
+            localStorage.setItem('mnz_session_code', currentUser.code);
+            
+            // Ekranı gizle ve ana uygulamayı başlat
+            document.getElementById('auth-overlay').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('auth-overlay').classList.add('hidden');
+                initMainApp();
+            }, 500);
+        }
+
+        function logout() {
+            localStorage.removeItem('mnz_session_code');
+            location.reload();
+        }
+
+        // --- MAIN APP LOGIC ---
+        function initMainApp() {
+            document.getElementById('input-area').classList.remove('hidden'); // Footer'ı göster
+            
+            // Kullanıcıya özel thread'leri yükle
+            const allThreads = JSON.parse(localStorage.getItem('mnz_threads_v2')) || {};
+            if(!allThreads[currentUser.code]) allThreads[currentUser.code] = [];
+            threads = allThreads[currentUser.code];
+            
+            activeThreadId = localStorage.getItem(`mnz_active_${currentUser.code}`);
+
             if (threads.length === 0) createNewChat(false);
             if (!activeThreadId || !threads.find(t => t.id === activeThreadId)) activeThreadId = threads[0].id;
             
-            applySettings();
             updateProfileUI();
             renderHistoryList();
             loadThread(activeThreadId);
-        };
+        }
 
         function updateProfileUI() {
-            document.getElementById('userNameDisplay').innerText = userProfile.name;
-            document.getElementById('userAvatar').innerText = userProfile.name.charAt(0).toUpperCase();
-            document.getElementById('usernameInput').value = userProfile.name;
+            if(!currentUser) return;
+            document.getElementById('userNameDisplay').innerText = currentUser.name;
+            document.getElementById('userCodeDisplay').innerText = `[${currentUser.code}] MNZ HACKER`;
+            document.getElementById('userAvatar').innerText = currentUser.name.charAt(0).toUpperCase();
+            document.getElementById('usernameInput').value = currentUser.name;
+            document.getElementById('userCodeInput').value = currentUser.code;
         }
 
         function openAccountModal() {
@@ -404,8 +584,15 @@ HTML_TEMPLATE = '''
 
         function saveAccount() {
             const newName = document.getElementById('usernameInput').value.trim() || 'User';
-            userProfile.name = newName;
-            localStorage.setItem('mnz_profile', JSON.stringify(userProfile));
+            currentUser.name = newName;
+            
+            // DB'de güncelle
+            const userIndex = usersDB.findIndex(u => u.code === currentUser.code);
+            if(userIndex !== -1) {
+                usersDB[userIndex].name = newName;
+                localStorage.setItem('mnz_users', JSON.stringify(usersDB));
+            }
+            
             updateProfileUI();
             closeModals();
             showToast("Hesap kaydedildi!");
@@ -413,6 +600,7 @@ HTML_TEMPLATE = '''
 
         function applySettings() {
             document.getElementById('langSelect').value = appLang;
+            document.getElementById('currentAuthLang').innerText = appLang;
             document.getElementById('topModelSelect').value = selectedModel;
             
             if(isLightMode) {
@@ -440,6 +628,8 @@ HTML_TEMPLATE = '''
         function changeLang(val) {
             appLang = val;
             localStorage.setItem('mnz_lang', val);
+            document.getElementById('langSelect').value = val;
+            document.getElementById('currentAuthLang').innerText = val;
             updateLanguageUI();
         }
 
@@ -455,6 +645,10 @@ HTML_TEMPLATE = '''
                 if(dict[appLang][key]) el.innerText = dict[appLang][key];
             });
             document.getElementById('userInput').placeholder = dict[appLang].placeholder;
+            
+            document.getElementById('authEmail').placeholder = dict[appLang].authEmailHold;
+            document.getElementById('authPass').placeholder = dict[appLang].authPassHold;
+
             const emptyEl = document.getElementById('emptyTitleText');
             if(emptyEl) emptyEl.innerText = dict[appLang].emptyTitle;
             document.querySelectorAll('.t-copy').forEach(el => el.innerText = dict[appLang].copy);
@@ -498,7 +692,7 @@ HTML_TEMPLATE = '''
             setTimeout(() => {
                 toast.style.opacity = '0';
                 toast.style.transform = 'translate(-50%, -10px) scale(0.9)';
-            }, 2000);
+            }, 2500);
         }
 
         function toggleSidebar() {
@@ -546,7 +740,7 @@ HTML_TEMPLATE = '''
         function loadThread(id) {
             if(isGenerating) return;
             activeThreadId = id;
-            localStorage.setItem('mnz_active_thread', id);
+            localStorage.setItem(`mnz_active_${currentUser.code}`, id);
             chatBox.innerHTML = '';
             
             const thread = threads.find(t => t.id === id);
@@ -587,22 +781,21 @@ HTML_TEMPLATE = '''
             });
         }
 
-        function saveData() { localStorage.setItem('mnz_threads', JSON.stringify(threads)); }
+        function saveData() { 
+            const allThreads = JSON.parse(localStorage.getItem('mnz_threads_v2')) || {};
+            allThreads[currentUser.code] = threads;
+            localStorage.setItem('mnz_threads_v2', JSON.stringify(allThreads)); 
+        }
 
-        // Multiple file handler logic
         function handleFilesSelect(e) {
             const files = Array.from(e.target.files);
             if(!files.length) return;
             
-            // Limit to 10 images
             const images = files.filter(f => f.type.startsWith('image/')).slice(0, 10);
             const otherFiles = files.filter(f => !f.type.startsWith('image/'));
             
-            // 100MB warning logic
             const totalSize = files.reduce((acc, f) => acc + f.size, 0);
-            if(totalSize > 100 * 1024 * 1024) {
-                showToast("Uyarı: Toplam boyut 100MB aştı! AI yavaşlayabilir.");
-            }
+            if(totalSize > 100 * 1024 * 1024) showToast("Uyarı: Toplam boyut 100MB aştı! AI yavaşlayabilir.");
             
             if(images.length > 0) {
                 const visionModels = ['openai/gpt-4o-mini', 'openai/gpt-4o', 'anthropic/claude-3-sonnet', 'google/gemini-pro-vision'];
@@ -625,7 +818,6 @@ HTML_TEMPLATE = '''
                 });
             }
 
-            // Dosya ismi ekleme simulasyonu
             if (otherFiles.length > 0) {
                 otherFiles.forEach(f => {
                    userInput.value += `\n[Dosya Ekli: ${f.name} - İçerik AI tarafından sanal taramadan geçirilecek]`;
@@ -680,12 +872,9 @@ HTML_TEMPLATE = '''
             URL.revokeObjectURL(a.href);
         }
 
-        // Context Menu Handlers (Fixed Position Overflows)
         function bindContextEvents(bubbleEl, contentStr) {
             bubbleEl.addEventListener('pointerdown', (e) => {
-                pressTimer = setTimeout(() => {
-                    showContextMenu(e, contentStr);
-                }, 600);
+                pressTimer = setTimeout(() => { showContextMenu(e, contentStr); }, 600);
             });
             bubbleEl.addEventListener('pointerup', () => clearTimeout(pressTimer));
             bubbleEl.addEventListener('pointerleave', () => clearTimeout(pressTimer));
@@ -700,18 +889,12 @@ HTML_TEMPLATE = '''
             const menu = document.getElementById('context-menu');
             menu.style.display = 'flex';
             
-            // Calculate boundaries using clientX/Y to align with fixed positioning
             let x = e.clientX;
             let y = e.clientY;
             
             const rect = menu.getBoundingClientRect();
-            
-            if (x + rect.width > window.innerWidth) {
-                x = window.innerWidth - rect.width - 15;
-            }
-            if (y + rect.height > window.innerHeight) {
-                y = window.innerHeight - rect.height - 15;
-            }
+            if (x + rect.width > window.innerWidth) x = window.innerWidth - rect.width - 15;
+            if (y + rect.height > window.innerHeight) y = window.innerHeight - rect.height - 15;
             
             menu.style.left = x + 'px';
             menu.style.top = y + 'px';
@@ -720,9 +903,7 @@ HTML_TEMPLATE = '''
             clearTimeout(pressTimer);
         }
 
-        function hideContextMenu() {
-            document.getElementById('context-menu').style.display = 'none';
-        }
+        function hideContextMenu() { document.getElementById('context-menu').style.display = 'none'; }
 
         function contextAction(action) {
             hideContextMenu();
@@ -761,7 +942,6 @@ HTML_TEMPLATE = '''
                 saveData();
             }
             
-            // Kuyruğa al (Retry için)
             retryQueue = { val, imagesToSend };
 
             userInput.value = '';
@@ -887,7 +1067,7 @@ HTML_TEMPLATE = '''
                         <br><div class="bg-red-500/10 border border-red-500/50 p-3 rounded-lg mt-2 text-sm text-[var(--accent)] font-bold glow-fx flex justify-between items-center gap-3">
                             <div class="flex items-center gap-2">
                                 <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-                                <span>Hata: Bağlantı veya AI hatası (${e.message}). İşlem arka planda kalmış veya kopmuş olabilir.</span>
+                                <span>Hata: Bağlantı veya AI hatası (${e.message}).</span>
                             </div>
                             <button onclick="retryLast()" class="bg-red-600 text-white px-3 py-1 rounded-md shrink-0 hover:bg-red-700 transition shadow-md shadow-red-500/20">Tekrar Dene</button>
                         </div>`;
@@ -903,10 +1083,9 @@ HTML_TEMPLATE = '''
                 userInput.value = retryQueue.val;
                 currentImagesBase64 = [...retryQueue.imagesToSend];
                 renderImagePreviews();
-                // Son hata mesajını sil
                 const lastMsg = chatBox.lastElementChild;
                 if (lastMsg && lastMsg.classList.contains('assistant')) lastMsg.remove();
-                send(true); // retry flag
+                send(true);
             }
         }
 
@@ -977,7 +1156,6 @@ def chat_stream():
     model = data.get('model', 'nousresearch/hermes-3-llama-3.1-405b')
     images_b64 = data.get('images', [])
 
-    # Sahte Virus Scan Model Mantığı
     if model == "virus-scan-model":
         model = "openai/gpt-4o-mini"
         user_msg = f"Act as an Antivirus scanner. Analyze the following context or hash, but remind the user you are an AI and not a real AV scanner: {user_msg}"
@@ -1047,4 +1225,3 @@ def chat_stream():
 if __name__ == '__main__':
     port = int(os.environ.get("PORT", 5000))
     app.run(host='0.0.0.0', port=port)
-    
