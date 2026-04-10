@@ -1,3 +1,9 @@
+# KOD ÖZETİ:
+# Bu kod, Flask tabanlı bir web arayüzü sunar ve OpenRouter API'si üzerinden yapay zeka modelleriyle iletişim kurar. 
+# Görüntü (vision) desteklemeyen modellerde resim gönderildiğinde hata alınmasını önlemek için bir kontrol eklendi.
+# "temperature" parametresi bazı reasoning (düşünen) modellerde hata verdiği için API isteğinden çıkarıldı.
+# JS tarafında delta.reasoning ile birlikte delta.reasoning_content de kontrol edilerek API güncellemelerine uyumluluk sağlandı.
+
 import os
 import json
 import requests
@@ -215,7 +221,6 @@ HTML_TEMPLATE = '''
             
             <div class="select-wrapper glow-fx flex gap-2 items-center">
                 <select id="topModelSelect" onchange="changeModel(this.value)" class="top-model-select">
-                    <!-- SANSÜRSÜZ MODELLER LİSTEYE EKLENDİ -->
                     <option value="cognitivecomputations/dolphin3.0-r1-mistral-24b:free">Dolphin R1 (SANSÜRSÜZ)</option>
                     <option value="nousresearch/hermes-3-llama-3.1-405b">Hermes 3 (SANSÜRSÜZ)</option>
                     <option value="deepseek/deepseek-chat">DeepSeek V3 (Chat)</option>
@@ -668,7 +673,9 @@ HTML_TEMPLATE = '''
                                     loaderRemoved = true;
                                 }
 
-                                if (delta.reasoning) {
+                                const reasonStr = delta.reasoning || delta.reasoning_content;
+                                
+                                if (reasonStr) {
                                     if(!thinkBoxCreated) {
                                         thinkBoxCreated = true;
                                         thinkContainer.innerHTML = `
@@ -684,7 +691,7 @@ HTML_TEMPLATE = '''
                                         </details>`;
                                     }
                                     if(!skipThinking) {
-                                        fullThink += delta.reasoning;
+                                        fullThink += reasonStr;
                                         document.getElementById(`think-text-${msgId}`).innerText = fullThink;
                                         scrollToBottom();
                                     }
@@ -808,7 +815,9 @@ def chat_stream():
     for h in history[-10:]:
         messages.append({"role": h['role'], "content": h['content']})
     
-    if image_b64:
+    supports_vision = any(m in model.lower() for m in ['gpt-4o', 'hermes', 'vision'])
+    
+    if image_b64 and supports_vision:
         messages.append({
             "role": "user",
             "content":[
@@ -817,6 +826,8 @@ def chat_stream():
             ]
         })
     else:
+        if image_b64 and not user_msg:
+            user_msg = "[Resim eklendi ancak seçili model görüntü işlemeyi desteklemiyor.]"
         messages.append({"role": "user", "content": user_msg})
 
     try:
@@ -832,8 +843,7 @@ def chat_stream():
                 "model": model, 
                 "messages": messages,
                 "include_reasoning": True,
-                "stream": True,
-                "temperature": 0.7
+                "stream": True
             },
             stream=True,
             timeout=120
@@ -859,3 +869,4 @@ def chat_stream():
 if __name__ == '__main__':
     port = int(os.environ.get("PORT", 5000))
     app.run(host='0.0.0.0', port=port)
+    
