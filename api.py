@@ -788,7 +788,7 @@ HTML_TEMPLATE = '''
             const thinkContainer = document.getElementById(`think-container-${msgId}`);
             const bubbleEl = document.getElementById(`bubble-${msgId}`);
             
-            let fullContentRaw = ""; // think tagları dahil tüm veri
+            let fullContentRaw = "";
             let fullThink = "";
             let finalContent = "";
             let thinkBoxCreated = false;
@@ -797,7 +797,6 @@ HTML_TEMPLATE = '''
             try {
                 const historyToSend = thread.messages.slice(0, -1).map(m => ({role: m.role, content: m.content}));
 
-                // Parametreleri POST isteğine gönder. Think ve Search buton bilgisiyle
                 const response = await fetch('/chat_stream', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
@@ -850,7 +849,6 @@ HTML_TEMPLATE = '''
                                 if (delta.content) {
                                     fullContentRaw += delta.content;
                                     
-                                    // Dinamik Think Etiket Ayrıştırıcı
                                     if (fullContentRaw.includes('<think>')) {
                                         if(!thinkBoxCreated) {
                                             thinkBoxCreated = true;
@@ -873,7 +871,6 @@ HTML_TEMPLATE = '''
                                             document.getElementById(`think-text-${msgId}`).innerText = fullThink;
                                         }
                                         
-                                        // Ana metinden <think> bloğunu gizle
                                         finalContent = fullContentRaw.replace(/<think>[\\s\\S]*?(?:<\\/think>|$)/g, '');
                                     } else {
                                         finalContent = fullContentRaw;
@@ -892,7 +889,6 @@ HTML_TEMPLATE = '''
                     }
                 }
                 
-                // Animasyonu durdur
                 if(thinkBoxCreated) {
                     const title = document.getElementById(`think-title-${msgId}`);
                     if(title) {
@@ -1032,7 +1028,7 @@ def chat_stream():
 
     try:
         # HUGGING FACE INFERENCE API ENDPOINT KULLANIMI
-        hf_url = f"https://router.huggingface.co/models/{model}/v1/chat/completions"
+        hf_url = "https://router.huggingface.co/v1/chat/completions"
         
         r = requests.post(
             hf_url,
@@ -1044,7 +1040,7 @@ def chat_stream():
                 "model": model,
                 "messages": messages, 
                 "stream": True,
-                "temperature": 0.8, # Daha yaratıcı ve keskin çıkışlar için oran düzeltildi
+                "temperature": 0.8,
                 "max_tokens": 4096,
                 "top_p": 0.95
             },
