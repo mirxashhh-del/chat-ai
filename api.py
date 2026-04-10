@@ -1032,7 +1032,7 @@ def chat_stream():
 
     try:
         # HUGGING FACE INFERENCE API ENDPOINT KULLANIMI
-        hf_url = f"https://api-inference.huggingface.co/models/{model}/v1/chat/completions"
+        hf_url = f"https://router.huggingface.co/models/{model}/v1/chat/completions"
         
         r = requests.post(
             hf_url,
