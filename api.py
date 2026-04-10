@@ -260,7 +260,6 @@ HTML_TEMPLATE = '''
                 <select id="topModelSelect" onchange="changeModel(this.value)" class="top-model-select">
                     <option value="nousresearch/hermes-3-llama-3.1-405b">Hermes 3</option>
                     <option value="openai/gpt-4o-mini">GPT-4o Mini</option>
-                    <option value="virus-scan-model">Virus Scan (Simulation)</option>
                 </select>
             </div>
 
