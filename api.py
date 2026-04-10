@@ -214,9 +214,9 @@ HTML_TEMPLATE = '''
             
             <div class="select-wrapper glow-fx">
                 <select id="topModelSelect" onchange="changeModel(this.value)" class="top-model-select">
-                    <!-- HATA VEREN :free UZANTILARI KALDIRILDI - STABİL MODELLER EKLENDİ -->
-                    <option value="deepseek/deepseek-r1">DeepSeek R1 (Thinking)</option>
-                    <option value="deepseek/deepseek-chat">DeepSeek V3 (Hızlı)</option>
+                    <!-- MODEL LİSTESİ GÜNCELLENDİ: VARSAYILAN deepseek-chat -->
+                    <option value="deepseek/deepseek-chat">DeepSeek V3 (Chat)</option>
+                    <option value="deepseek/deepseek-r1">DeepSeek R1 (Think)</option>
                     <option value="openai/gpt-4o-mini">GPT-4o Mini (Hızlı/Görsel)</option>
                     <option value="google/gemini-2.5-flash">Gemini 2.5 Flash (Görsel)</option>
                     <option value="moonshotai/moonshot-v1-8k">Kimi AI (Moonshot)</option>
@@ -280,19 +280,22 @@ HTML_TEMPLATE = '''
         let activeThreadId = localStorage.getItem('mnz_active_thread');
         let appLang = localStorage.getItem('mnz_lang') || 'TR';
         let isLightMode = localStorage.getItem('mnz_theme') === 'light';
-        let selectedModel = localStorage.getItem('mnz_model') || 'deepseek/deepseek-r1';
+        
+        // VARSAYILAN MODEL DEEPSEEK-CHAT OLARAK DEĞİŞTİRİLDİ
+        let selectedModel = localStorage.getItem('mnz_model') || 'deepseek/deepseek-chat';
+        
+        // Önceki bozuk free modelleri veya r1'i otomatik deepseek-chat'e çevir
+        if (selectedModel.includes(':free') || selectedModel === 'deepseek/deepseek-r1') {
+            selectedModel = 'deepseek/deepseek-chat';
+            localStorage.setItem('mnz_model', selectedModel);
+        }
+
         let userProfile = JSON.parse(localStorage.getItem('mnz_profile')) || { name: 'User' };
         
         let currentImageBase64 = null;
         let skipThinking = false;
         let isGenerating = false;
         let abortController = null;
-
-        // BOZUK MODELİ OTOMATİK DÜZELTME (AUTO-FIX)
-        if (selectedModel.includes(':free') && selectedModel.includes('deepseek')) {
-            selectedModel = 'deepseek/deepseek-r1';
-            localStorage.setItem('mnz_model', selectedModel);
-        }
 
         function encodeCode(code) { return btoa(unescape(encodeURIComponent(code))); }
         function decodeCode(b64) { return decodeURIComponent(escape(atob(b64))); }
@@ -799,7 +802,9 @@ def chat_stream():
     data = request.json
     user_msg = data.get('message', '')
     history = data.get('history',[])
-    model = data.get('model', 'deepseek/deepseek-r1')
+    
+    # Python arka plan varsayılan modeli de deepseek-chat olarak ayarlandı
+    model = data.get('model', 'deepseek/deepseek-chat')
     image_b64 = data.get('image', None)
 
     messages =[{"role": "system", "content": PERSONA}]
