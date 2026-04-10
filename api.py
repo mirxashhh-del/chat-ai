@@ -1,5 +1,3 @@
-# Mevcut kodun özeti: Flask tabanlı, OpenRouter API kullanan, stream destekli ve 
-# "MNZ GPT" temalı bir yapay zeka arayüzü.
 import os
 import json
 import requests
@@ -217,10 +215,7 @@ HTML_TEMPLATE = '''
             
             <div class="select-wrapper glow-fx flex gap-2 items-center">
                 <select id="topModelSelect" onchange="changeModel(this.value)" class="top-model-select">
-                    <option value="cognitivecomputations/dolphin3.0-r1-mistral-24b:free">Dolphin R1 (SANSÜRSÜZ)</option>
                     <option value="nousresearch/hermes-3-llama-3.1-405b">Hermes 3 (SANSÜRSÜZ)</option>
-                    <option value="deepseek/deepseek-chat">DeepSeek V3 (Chat)</option>
-                    <option value="deepseek/deepseek-r1">DeepSeek R1 (Think)</option>
                     <option value="openai/gpt-4o-mini">GPT-4o Mini (Görsel)</option>
                 </select>
             </div>
@@ -286,7 +281,7 @@ HTML_TEMPLATE = '''
         let appLang = localStorage.getItem('mnz_lang') || 'TR';
         let isLightMode = localStorage.getItem('mnz_theme') === 'light';
         
-        let selectedModel = localStorage.getItem('mnz_model') || 'cognitivecomputations/dolphin3.0-r1-mistral-24b:free';
+        let selectedModel = localStorage.getItem('mnz_model') || 'nousresearch/hermes-3-llama-3.1-405b';
 
         let userProfile = JSON.parse(localStorage.getItem('mnz_profile')) || { name: 'User' };
         
@@ -801,7 +796,7 @@ def chat_stream():
     user_msg = data.get('message', '')
     history = data.get('history',[])
     
-    model = data.get('model', 'cognitivecomputations/dolphin3.0-r1-mistral-24b:free')
+    model = data.get('model', 'nousresearch/hermes-3-llama-3.1-405b')
     image_b64 = data.get('image', None)
 
     messages =[{"role": "system", "content": PERSONA}]
@@ -860,3 +855,4 @@ def chat_stream():
 if __name__ == '__main__':
     port = int(os.environ.get("PORT", 5000))
     app.run(host='0.0.0.0', port=port)
+    
