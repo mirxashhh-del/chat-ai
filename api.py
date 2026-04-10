@@ -310,23 +310,23 @@ HTML_TEMPLATE = '''
     <div id="context-menu">
         <div class="context-item" onclick="contextAction('copy')">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-            Kopyala
+            <span data-i18n="copy">Kopyala</span>
         </div>
         <div class="context-item" onclick="contextAction('edit')">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-            Düzenle
+            <span data-i18n="edit">Düzenle</span>
         </div>
         <div class="context-item" onclick="contextAction('retry')">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
-            Yeniden Dene
+            <span data-i18n="retry">Yeniden Dene</span>
         </div>
     </div>
 
     <script>
         const dict = {
-            TR: { newChat: "Yeni Sohbet", history: "Geçmiş Sohbetler", think: "Think", search: "Search", footerText: "AI modelleri hata yapabilir. Önemli bilgileri doğrulayın.", placeholder: "MNZ'ye mesaj gönder...", emptyTitle: "Nasıl yardımcı olabilirim?", copy: "Kopyala", download: "İndir", skip: "Atla" },
-            EN: { newChat: "New Chat", history: "Chat History", think: "Think", search: "Search", footerText: "AI models can make mistakes. Verify important information.", placeholder: "Message MNZ...", emptyTitle: "How can I help you?", copy: "Copy", download: "Download", skip: "Skip" },
-            RU: { newChat: "Новый чат", history: "История чатов", think: "Думать", search: "Поиск", footerText: "ИИ может ошибаться. Проверяйте информацию.", placeholder: "Сообщение MNZ...", emptyTitle: "Чем могу помочь?", copy: "Копировать", download: "Скачать", skip: "Пропустить" }
+            TR: { newChat: "Yeni Sohbet", history: "Geçmiş Sohbetler", think: "Think", search: "Search", footerText: "AI modelleri hata yapabilir. Önemli bilgileri doğrulayın.", placeholder: "MNZ'ye mesaj gönder...", emptyTitle: "Nasıl yardımcı olabilirim?", copy: "Kopyala", edit: "Düzenle", retry: "Yeniden Dene", download: "İndir", skip: "Atla" },
+            EN: { newChat: "New Chat", history: "Chat History", think: "Think", search: "Search", footerText: "AI models can make mistakes. Verify important information.", placeholder: "Message MNZ...", emptyTitle: "How can I help you?", copy: "Copy", edit: "Edit", retry: "Retry", download: "Download", skip: "Skip" },
+            RU: { newChat: "Новый чат", history: "История чатов", think: "Думать", search: "Поиск", footerText: "ИИ может ошибаться. Проверяйте информацию.", placeholder: "Сообщение MNZ...", emptyTitle: "Чем могу помочь?", copy: "Копировать", edit: "Изменить", retry: "Повторить", download: "Скачать", skip: "Пропустить" }
         };
 
         let threads = JSON.parse(localStorage.getItem('mnz_threads')) ||[];
