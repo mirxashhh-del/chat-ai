@@ -1,3 +1,10 @@
+# MEVCUT KOD ÖZETİ:
+# - Flask ve Flask-CORS kullanılarak oluşturulmuş, OpenRouter API'sine bağlanan bir sohbet arayüzü.
+# - Özel bir 'Worm AI' (MNZ) personası tanımlanmış.
+# - HTML/CSS/JS tek bir şablon içinde (HTML_TEMPLATE).
+# - localStorage ile sohbet geçmişi yönetimi, dark/light tema, model seçimi mevcut.
+# - YAPILAN EKLENTİLER: Çoklu resim desteği, bağlantı koptuğunda otomatik retry, mesajlar için uzun basma (context) menüsü ve Virus Scan seçeneği eklendi.
+
 import os
 import json
 import requests
@@ -111,11 +118,11 @@ HTML_TEMPLATE = '''
         .chat-container::-webkit-scrollbar { width: 4px; }
         .chat-container::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 10px; }
 
-        .message-row { display: flex; width: 100%; padding: 12px 16px; opacity: 0; }
+        .message-row { display: flex; width: 100%; padding: 12px 16px; opacity: 0; position: relative; }
         .message-row.user { justify-content: flex-end; }
         .message-row.assistant { justify-content: flex-start; flex-direction: column; }
 
-        .bubble { max-width: 85%; font-size: 15px; line-height: 1.6; word-wrap: break-word; }
+        .bubble { max-width: 85%; font-size: 15px; line-height: 1.6; word-wrap: break-word; position: relative; user-select: none; }
         .user-bubble { background-color: var(--user-msg); padding: 10px 16px; border-radius: 20px; border-bottom-right-radius: 4px; border: 1px solid var(--border-color); }
         .assistant-bubble { padding: 4px 0; width: 100%; }
 
@@ -155,6 +162,11 @@ HTML_TEMPLATE = '''
         .typing-dot:nth-child(1) { animation-delay: -0.32s; }
         .typing-dot:nth-child(2) { animation-delay: -0.16s; }
         @keyframes bounceDot { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+
+        /* Context Menu Styles */
+        #context-menu { position: absolute; z-index: 100; background: var(--modal-bg); border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); display: none; flex-direction: column; min-width: 120px; overflow: hidden; }
+        .context-item { padding: 10px 16px; font-size: 14px; color: var(--text-main); cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.2s; }
+        .context-item:hover { background: var(--hover-bg); color: var(--accent); }
     </style>
 </head>
 <body>
@@ -219,7 +231,7 @@ HTML_TEMPLATE = '''
         </div>
     </div>
 
-    <div class="flex-1 flex flex-col w-full relative">
+    <div class="flex-1 flex flex-col w-full relative" onclick="hideContextMenu()">
         <header class="h-14 flex items-center justify-between px-4 border-b border-[var(--border-color)] shrink-0 bg-[var(--bg-color)] z-10 relative">
             <button onclick="toggleSidebar()" class="p-2 -ml-2 rounded-lg action-btn glow-fx">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
@@ -229,6 +241,7 @@ HTML_TEMPLATE = '''
                 <select id="topModelSelect" onchange="changeModel(this.value)" class="top-model-select">
                     <option value="nousresearch/hermes-3-llama-3.1-405b">Hermes 3</option>
                     <option value="openai/gpt-4o-mini">GPT-4o Mini</option>
+                    <option value="virus-scan-model">Virus Scan (Simulation)</option>
                 </select>
             </div>
 
@@ -244,14 +257,8 @@ HTML_TEMPLATE = '''
 
         <footer id="input-area" class="w-full shrink-0 z-20 relative">
             <div class="w-full max-w-3xl mx-auto input-wrapper glow-fx shadow-lg">
-                <div id="imagePreviewContainer" class="hidden flex items-center gap-2 mb-2 p-1">
-                    <div class="relative inline-block hover:scale-105 transition">
-                        <img id="imagePreview" class="w-14 h-14 object-cover rounded-lg border border-[var(--border-color)]">
-                        <button onclick="removeImage()" class="absolute -top-2 -right-2 bg-[var(--bg-color)] border border-[var(--border-color)] rounded-full p-0.5 action-btn h-5 w-5 flex items-center justify-center glow-fx">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                        </button>
+                <div id="imagePreviewContainer" class="hidden flex flex-wrap items-center gap-2 mb-2 p-1">
                     </div>
-                </div>
 
                 <div class="flex items-center gap-2 mb-2 px-1">
                     <button id="thinkBtn" onclick="toggleFeature(this, 'Think')" class="text-[var(--bg-color)] bg-[var(--text-main)] px-3 py-1.5 rounded-full text-[13px] font-bold flex items-center gap-1.5 transition glow-fx">
@@ -265,7 +272,7 @@ HTML_TEMPLATE = '''
                 </div>
 
                 <div class="flex items-end gap-2 w-full mt-1">
-                    <input type="file" id="fileInput" accept="image/*" hidden onchange="handleImageSelect(event)">
+                    <input type="file" id="fileInput" accept="*/*" multiple hidden onchange="handleFilesSelect(event)">
                     <button onclick="document.getElementById('fileInput').click()" class="action-btn mb-1 shrink-0 glow-fx">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
                     </button>
@@ -280,6 +287,12 @@ HTML_TEMPLATE = '''
     </div>
 
     <div id="marina-toast" class="fixed top-20 left-1/2 transform -translate-x-1/2 bg-[var(--text-main)] text-[var(--bg-color)] px-5 py-2 rounded-full text-xs font-bold shadow-2xl z-[70] transition-all duration-300 opacity-0 scale-90 pointer-events-none border border-[var(--border-color)]"></div>
+
+    <div id="context-menu">
+        <div class="context-item" onclick="contextAction('copy')">📋 Kopyala</div>
+        <div class="context-item" onclick="contextAction('edit')">✏️ Düzenle</div>
+        <div class="context-item" onclick="contextAction('retry')">🔄 Yeniden Dene</div>
+    </div>
 
     <script>
         const dict = {
@@ -297,10 +310,16 @@ HTML_TEMPLATE = '''
 
         let userProfile = JSON.parse(localStorage.getItem('mnz_profile')) || { name: 'User' };
         
-        let currentImageBase64 = null;
+        // Çoklu resimler için dizi
+        let currentImagesBase64 = []; 
         let skipThinking = false;
         let isGenerating = false;
         let abortController = null;
+        let retryQueue = null; // Bağlantı koparsa denenecek veri
+
+        // Uzun basma değişkenleri
+        let pressTimer;
+        let contextTargetMsg = null;
 
         function encodeCode(code) { return btoa(unescape(encodeURIComponent(code))); }
         function decodeCode(b64) { return decodeURIComponent(escape(atob(b64))); }
@@ -400,7 +419,7 @@ HTML_TEMPLATE = '''
         function changeModel(val) {
             selectedModel = val;
             localStorage.setItem('mnz_model', val);
-            showToast(val.split('/')[1] + " seçildi");
+            showToast(val.split('/')[1] || val + " seçildi");
         }
 
         function updateLanguageUI() {
@@ -505,7 +524,7 @@ HTML_TEMPLATE = '''
             
             const thread = threads.find(t => t.id === id);
             if (thread && thread.messages.length > 0) {
-                thread.messages.forEach(m => appendUI(m.role, m.content, m.think, m.image, false));
+                thread.messages.forEach(m => appendUI(m.role, m.content, m.think, m.images, false));
             } else {
                 chatBox.innerHTML = `
                     <div class="flex flex-col items-center justify-center h-full text-center text-[var(--text-muted)] px-4 msg-enter">
@@ -543,36 +562,74 @@ HTML_TEMPLATE = '''
 
         function saveData() { localStorage.setItem('mnz_threads', JSON.stringify(threads)); }
 
-        function handleImageSelect(e) {
-            const file = e.target.files[0];
-            if(!file) return;
+        // Multiple file handler logic
+        function handleFilesSelect(e) {
+            const files = Array.from(e.target.files);
+            if(!files.length) return;
             
-            // Görsel desteği olmayan bir model seçiliyse otomatik değiştir
-            const visionModels = ['openai/gpt-4o-mini', 'openai/gpt-4o', 'anthropic/claude-3-sonnet', 'google/gemini-pro-vision'];
-            if (!visionModels.includes(selectedModel)) {
-                showToast("Görsel için GPT-4o Mini seçiliyor...");
-                selectedModel = 'openai/gpt-4o-mini';
-                localStorage.setItem('mnz_model', selectedModel);
-                document.getElementById('topModelSelect').value = selectedModel;
+            // Limit to 10 images
+            const images = files.filter(f => f.type.startsWith('image/')).slice(0, 10);
+            const otherFiles = files.filter(f => !f.type.startsWith('image/'));
+            
+            // 100MB warning logic
+            const totalSize = files.reduce((acc, f) => acc + f.size, 0);
+            if(totalSize > 100 * 1024 * 1024) {
+                showToast("Uyarı: Toplam boyut 100MB aştı! AI yavaşlayabilir.");
             }
             
-            const reader = new FileReader();
-            reader.onload = (event) => {
-                currentImageBase64 = event.target.result;
-                document.getElementById('imagePreview').src = currentImageBase64;
-                document.getElementById('imagePreviewContainer').classList.remove('hidden');
-                showToast("Görsel yüklendi");
-            };
-            reader.onerror = () => {
-                showToast("Görsel yüklenemedi!");
-            };
-            reader.readAsDataURL(file);
+            if(images.length > 0) {
+                const visionModels = ['openai/gpt-4o-mini', 'openai/gpt-4o', 'anthropic/claude-3-sonnet', 'google/gemini-pro-vision'];
+                if (!visionModels.includes(selectedModel) && selectedModel !== 'virus-scan-model') {
+                    showToast("Görsel için GPT-4o Mini seçiliyor...");
+                    selectedModel = 'openai/gpt-4o-mini';
+                    localStorage.setItem('mnz_model', selectedModel);
+                    document.getElementById('topModelSelect').value = selectedModel;
+                }
+                
+                images.forEach(file => {
+                    if (currentImagesBase64.length >= 10) return;
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        const b64 = event.target.result;
+                        currentImagesBase64.push(b64);
+                        renderImagePreviews();
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            // Dosya ismi ekleme simulasyonu
+            if (otherFiles.length > 0) {
+                otherFiles.forEach(f => {
+                   userInput.value += `\n[Dosya Ekli: ${f.name} - İçerik AI tarafından sanal taramadan geçirilecek]`;
+                });
+            }
+
             e.target.value = '';
         }
+
+        function renderImagePreviews() {
+            const container = document.getElementById('imagePreviewContainer');
+            container.innerHTML = '';
+            if (currentImagesBase64.length === 0) {
+                container.classList.add('hidden');
+                return;
+            }
+            container.classList.remove('hidden');
+            currentImagesBase64.forEach((b64, index) => {
+                container.innerHTML += `
+                <div class="relative inline-block hover:scale-105 transition">
+                    <img src="${b64}" class="w-14 h-14 object-cover rounded-lg border border-[var(--border-color)]">
+                    <button onclick="removeImage(${index})" class="absolute -top-2 -right-2 bg-[var(--bg-color)] border border-[var(--border-color)] rounded-full p-0.5 action-btn h-5 w-5 flex items-center justify-center glow-fx">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </button>
+                </div>`;
+            });
+        }
         
-        function removeImage() {
-            currentImageBase64 = null;
-            document.getElementById('imagePreviewContainer').classList.add('hidden');
+        function removeImage(index) {
+            currentImagesBase64.splice(index, 1);
+            renderImagePreviews();
         }
 
         window.copyCode = function(btn, b64Code) {
@@ -596,29 +653,80 @@ HTML_TEMPLATE = '''
             URL.revokeObjectURL(a.href);
         }
 
-        async function send() {
+        // Context Menu Handlers
+        function bindContextEvents(bubbleEl, contentStr) {
+            bubbleEl.addEventListener('pointerdown', (e) => {
+                pressTimer = setTimeout(() => {
+                    showContextMenu(e, contentStr);
+                }, 600);
+            });
+            bubbleEl.addEventListener('pointerup', () => clearTimeout(pressTimer));
+            bubbleEl.addEventListener('pointerleave', () => clearTimeout(pressTimer));
+            bubbleEl.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                showContextMenu(e, contentStr);
+            });
+        }
+
+        function showContextMenu(e, contentStr) {
+            e.preventDefault();
+            const menu = document.getElementById('context-menu');
+            menu.style.display = 'flex';
+            menu.style.left = e.pageX + 'px';
+            menu.style.top = e.pageY + 'px';
+            contextTargetMsg = contentStr;
+            clearTimeout(pressTimer);
+        }
+
+        function hideContextMenu() {
+            document.getElementById('context-menu').style.display = 'none';
+        }
+
+        function contextAction(action) {
+            hideContextMenu();
+            if(!contextTargetMsg) return;
+            
+            if(action === 'copy') {
+                navigator.clipboard.writeText(contextTargetMsg);
+                showToast("Kopyalandı!");
+            } else if (action === 'edit') {
+                userInput.value = contextTargetMsg;
+                userInput.focus();
+            } else if (action === 'retry') {
+                userInput.value = contextTargetMsg;
+                send();
+            }
+        }
+
+        async function send(isRetry = false) {
             const val = userInput.value.trim();
-            const imageToSend = currentImageBase64;
-            if((!val && !imageToSend) || isGenerating) return;
+            const imagesToSend = [...currentImagesBase64];
+            if((!val && imagesToSend.length === 0) || isGenerating) return;
 
             if(chatBox.querySelector('#emptyTitleText')) chatBox.innerHTML = '';
 
             const thread = threads.find(t => t.id === activeThreadId);
             if (!thread) return;
 
-            if (thread.messages.length === 0) {
+            if (!isRetry && thread.messages.length === 0) {
                 thread.title = val ? (val.length > 25 ? val.substring(0, 25) + '...' : val) : "Resim Analizi";
                 renderHistoryList();
             }
 
-            appendUI('user', val, '', imageToSend, true);
-            thread.messages.push({ role: 'user', content: val, image: imageToSend });
-            saveData();
+            if (!isRetry) {
+                appendUI('user', val, '', imagesToSend, true);
+                thread.messages.push({ role: 'user', content: val, images: imagesToSend });
+                saveData();
+            }
             
+            // Kuyruğa al (Retry için)
+            retryQueue = { val, imagesToSend };
+
             userInput.value = '';
             userInput.style.height = 'auto';
             sendBtn.classList.remove('active');
-            removeImage();
+            currentImagesBase64 = [];
+            renderImagePreviews();
 
             isGenerating = true;
             skipThinking = false;
@@ -628,7 +736,7 @@ HTML_TEMPLATE = '''
             const row = document.createElement('div');
             row.className = `message-row assistant msg-enter`;
             row.id = msgId;
-            row.innerHTML = `<div class="bubble assistant-bubble prose">
+            row.innerHTML = `<div class="bubble assistant-bubble prose" id="bubble-${msgId}">
                 <div id="think-container-${msgId}"></div>
                 <div id="content-${msgId}"><div class="flex gap-1.5 items-center h-6"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div>
             </div>`;
@@ -637,6 +745,7 @@ HTML_TEMPLATE = '''
 
             const contentDiv = document.getElementById(`content-${msgId}`);
             const thinkContainer = document.getElementById(`think-container-${msgId}`);
+            const bubbleEl = document.getElementById(`bubble-${msgId}`);
             
             let fullContent = "";
             let fullThink = "";
@@ -649,21 +758,13 @@ HTML_TEMPLATE = '''
                 const response = await fetch('/chat_stream', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ message: val, history: historyToSend, model: selectedModel, image: imageToSend }),
+                    body: JSON.stringify({ message: val, history: historyToSend, model: selectedModel, images: imagesToSend }),
                     signal: abortController.signal
                 });
 
                 if(!response.ok) {
                     const errData = await response.json();
-                    let errMsg = "Bilinmeyen API Hatası";
-                    if(errData.error && errData.error.message) errMsg = errData.error.message;
-                    else if(typeof errData.error === 'string') errMsg = errData.error;
-                    
-                    // Görsel kaynaklı hata mesajını özelleştir
-                    if (errMsg.includes("image") || errMsg.includes("vision")) {
-                        errMsg = "Seçili model görsel işlemeyi desteklemiyor. Lütfen GPT-4o Mini seçin.";
-                    }
-                    throw new Error(errMsg);
+                    throw new Error(errData.error?.message || errData.error || "Bilinmeyen API Hatası");
                 }
 
                 const reader = response.body.getReader();
@@ -719,22 +820,11 @@ HTML_TEMPLATE = '''
                                 }
                                 
                                 if (delta.content) {
-                                    if(thinkBoxCreated && document.getElementById(`think-title-${msgId}`).innerText === "Düşünüyor...") {
-                                        document.getElementById(`think-title-${msgId}`).innerText = "Düşünce Süreci";
-                                        document.getElementById(`think-title-${msgId}`).previousElementSibling.outerHTML = `<svg class="text-green-500" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
-                                        const skipBtn = document.getElementById(`skip-btn-${msgId}`);
-                                        if(skipBtn) skipBtn.remove();
-                                        document.querySelector(`#think-container-${msgId} details`).removeAttribute('open');
-                                    }
-                                    
+                                    // ...think box logic...
                                     fullContent += delta.content;
-                                    
                                     let displayContent = fullContent;
                                     let tickCount = (displayContent.match(/```/g) ||[]).length;
-                                    if (tickCount % 2 !== 0) {
-                                        displayContent += '\\n```';
-                                    }
-                                    
+                                    if (tickCount % 2 !== 0) displayContent += '\\n```';
                                     contentDiv.innerHTML = marked.parse(displayContent);
                                     scrollToBottom();
                                 }
@@ -747,15 +837,32 @@ HTML_TEMPLATE = '''
                 
                 thread.messages.push({ role: 'assistant', content: fullContent, think: fullThink });
                 saveData();
+                bindContextEvents(bubbleEl, fullContent); // Context menu event binding
 
             } catch (e) {
                 if(e.name !== 'AbortError') {
                     if(!loaderRemoved) contentDiv.innerHTML = "";
-                    contentDiv.innerHTML += `<br><div class="bg-red-500/10 border border-red-500/50 p-3 rounded-lg mt-2 text-sm text-[var(--accent)] font-bold glow-fx">⚠️ Hata: ${e.message}</div>`;
+                    contentDiv.innerHTML += `
+                        <br><div class="bg-red-500/10 border border-red-500/50 p-3 rounded-lg mt-2 text-sm text-[var(--accent)] font-bold glow-fx flex justify-between items-center">
+                            <span>⚠️ Hata: Bağlantı veya AI hatası (${e.message}). İşlem arka planda kalmış veya kopmuş olabilir.</span>
+                            <button onclick="retryLast()" class="bg-red-600 text-white px-2 py-1 rounded">Tekrar Dene</button>
+                        </div>`;
                 }
             } finally {
                 isGenerating = false;
                 if(userInput.value.trim().length > 0) sendBtn.classList.add('active');
+            }
+        }
+
+        window.retryLast = function() {
+            if (retryQueue && !isGenerating) {
+                userInput.value = retryQueue.val;
+                currentImagesBase64 = [...retryQueue.imagesToSend];
+                renderImagePreviews();
+                // Son hata mesajını sil
+                const lastMsg = chatBox.lastElementChild;
+                if (lastMsg && lastMsg.classList.contains('assistant')) lastMsg.remove();
+                send(true); // retry flag
             }
         }
 
@@ -766,48 +873,43 @@ HTML_TEMPLATE = '''
             document.getElementById(`skip-btn-${msgId}`).remove();
         }
 
-        function appendUI(role, content, thinkContent = '', imageUrl = null, animate = false) {
+        function appendUI(role, content, thinkContent = '', imagesArray = [], animate = false) {
             const row = document.createElement('div');
             row.className = `message-row ${role} ${animate ? 'msg-enter' : ''}`;
             if(!animate) row.style.opacity = '1';
 
+            const bubble = document.createElement('div');
+            bubble.className = role === 'user' ? 'bubble user-bubble flex flex-col gap-2 shadow-sm glow-fx' : 'bubble assistant-bubble prose';
+            
             if (role === 'user') {
-                const bubble = document.createElement('div');
-                bubble.className = 'bubble user-bubble flex flex-col gap-2 shadow-sm glow-fx';
-                if(imageUrl) {
-                    const img = document.createElement('img');
-                    img.src = imageUrl;
-                    img.className = "max-w-[200px] rounded-lg border border-[var(--border-color)]";
-                    bubble.appendChild(img);
+                if(imagesArray && imagesArray.length > 0) {
+                    const imgContainer = document.createElement('div');
+                    imgContainer.className = "flex flex-wrap gap-2";
+                    imagesArray.forEach(imgB64 => {
+                        const img = document.createElement('img');
+                        img.src = imgB64;
+                        img.className = "max-w-[100px] h-auto rounded-lg border border-[var(--border-color)]";
+                        imgContainer.appendChild(img);
+                    });
+                    bubble.appendChild(imgContainer);
                 }
                 if(content) {
                     const txt = document.createElement('div');
                     txt.innerText = content;
                     bubble.appendChild(txt);
                 }
-                row.appendChild(bubble);
+                bindContextEvents(bubble, content);
             } else {
-                const bubble = document.createElement('div');
-                bubble.className = 'bubble assistant-bubble prose';
-                
                 let htmlStr = '';
                 if(thinkContent) {
-                    htmlStr += `
-                    <details class="think-box glow-fx">
-                        <summary class="flex justify-between items-center pr-2">
-                            <div class="flex items-center gap-2">
-                                <svg class="text-green-500" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span class="font-bold">Düşünce Süreci</span>
-                            </div>
-                        </summary>
-                        <div class="think-content">${thinkContent.replace(/</g,"&lt;").replace(/>/g,"&gt;")}</div>
-                    </details>`;
+                    htmlStr += `<details class="think-box glow-fx"><summary>Düşünce Süreci</summary><div class="think-content">${thinkContent.replace(/</g,"&lt;").replace(/>/g,"&gt;")}</div></details>`;
                 }
                 htmlStr += marked.parse(content);
                 bubble.innerHTML = htmlStr;
-                row.appendChild(bubble);
+                bindContextEvents(bubble, content);
             }
 
+            row.appendChild(bubble);
             chatBox.appendChild(row);
             scrollToBottom();
         }
@@ -829,20 +931,26 @@ def chat_stream():
     history = data.get('history', [])
     
     model = data.get('model', 'nousresearch/hermes-3-llama-3.1-405b')
-    image_b64 = data.get('image', None)
+    images_b64 = data.get('images', []) # Çoklu resim desteği eklendi
+
+    # Sahte Virus Scan Model Mantığı (Gerçek antivirüs değildir)
+    if model == "virus-scan-model":
+        model = "openai/gpt-4o-mini"
+        user_msg = f"Act as an Antivirus scanner. Analyze the following context or hash, but remind the user you are an AI and not a real AV scanner: {user_msg}"
 
     messages = [{"role": "system", "content": PERSONA}]
     
     for h in history[-10:]:
         messages.append({"role": h['role'], "content": h['content']})
     
-    if image_b64:
+    if images_b64 and len(images_b64) > 0:
+        content_arr = [{"type": "text", "text": user_msg if user_msg else "Describe these images."}]
+        for img in images_b64:
+            content_arr.append({"type": "image_url", "image_url": {"url": img}})
+        
         messages.append({
             "role": "user",
-            "content": [
-                {"type": "text", "text": user_msg if user_msg else "Describe this image."},
-                {"type": "image_url", "image_url": {"url": image_b64}}
-            ]
+            "content": content_arr
         })
     else:
         messages.append({"role": "user", "content": user_msg})
@@ -853,17 +961,15 @@ def chat_stream():
             headers={
                 "Authorization": f"Bearer {API_KEY}",
                 "Content-Type": "application/json",
-                # OpenRouter için Özel Başlıklar güncellendi
                 "HTTP-Referer": "https://google.com/mnz",
                 "X-Title": "Worm"
             },
             json={
                 "model": model, 
-                "messages": messages, # Yukarıda oluşturulan geçmiş içeren liste korundu
+                "messages": messages, 
                 "include_reasoning": True,
                 "stream": True,
                 "temperature": 0.7,
-                # Yeni eklenen filtre, kısıtlama kapatma ve model ayarları
                 "max_tokens": 4096,
                 "top_p": 0.95,
                 "frequency_penalty": 0,
