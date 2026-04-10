@@ -159,13 +159,15 @@ HTML_TEMPLATE = '''
         <footer id="input-area" class="w-full shrink-0">
             <div class="w-full max-w-3xl mx-auto input-wrapper">
                 
-                <!-- Think & Search Row (Left Aligned Top Menu) -->
+                <!-- Think & Search Row (Interactive) -->
                 <div class="flex items-center gap-2 mb-2 px-1">
-                    <button class="text-[#b4b4b4] hover:text-white bg-black/20 px-3 py-1.5 rounded-full text-[13px] font-medium flex items-center gap-1.5 transition">
+                    <!-- Think Butonu Başlangıçta Aktif Görünsün Diye Beyaz Tasarım Verildi -->
+                    <button onclick="toggleFeature(this, 'Think')" class="text-white bg-white/20 px-3 py-1.5 rounded-full text-[13px] font-medium flex items-center gap-1.5 transition">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
                         Think
                     </button>
-                    <button class="text-[#b4b4b4] hover:text-white bg-black/20 px-3 py-1.5 rounded-full text-[13px] font-medium flex items-center gap-1.5 transition">
+                    <!-- Search Butonu -->
+                    <button onclick="toggleFeature(this, 'Search')" class="text-[#b4b4b4] hover:text-white bg-black/20 px-3 py-1.5 rounded-full text-[13px] font-medium flex items-center gap-1.5 transition">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                         Search
                     </button>
@@ -189,15 +191,20 @@ HTML_TEMPLATE = '''
     </div>
 
     <script>
-        // Data Management (Threads & History)
+        // Data Management (Threads & History) - BUG FIXED HERE
         let threads = JSON.parse(localStorage.getItem('marina_threads')) || [];
         let activeThreadId = localStorage.getItem('marina_active_thread');
 
+        // İlk giriş çökme sorunu düzeltmesi
         if (threads.length === 0) {
-            createNewChat(false);
+            const initialId = 't-' + Date.now();
+            threads.push({ id: initialId, title: 'Yeni Sohbet', messages: [] });
+            activeThreadId = initialId;
+            saveData();
         } else if (!activeThreadId || !threads.find(t => t.id === activeThreadId)) {
             activeThreadId = threads[0].id;
         }
+        localStorage.setItem('marina_active_thread', activeThreadId);
 
         const chatBox = document.getElementById('chatBox');
         const userInput = document.getElementById('userInput');
@@ -228,6 +235,37 @@ HTML_TEMPLATE = '''
                 if(sendBtn.classList.contains('active')) send();
             }
         });
+
+        // Think & Search Butonları Efekti
+        function toggleFeature(btn, featureName) {
+            // Renk ve arka plan değiştir (Açık/Kapalı görünümü)
+            const isActive = !btn.classList.contains('text-white');
+            
+            if(isActive) {
+                btn.classList.remove('text-[#b4b4b4]', 'bg-black/20');
+                btn.classList.add('text-white', 'bg-white/20');
+            } else {
+                btn.classList.remove('text-white', 'bg-white/20');
+                btn.classList.add('text-[#b4b4b4]', 'bg-black/20');
+            }
+
+            // Ekranda küçük Toast Bildirimi Göster
+            showToast(`${featureName} Modu: ${isActive ? 'AKTİF' : 'KAPALI'}`);
+        }
+
+        // Toast Bildirim Fonksiyonu
+        function showToast(msg) {
+            let toast = document.getElementById('marina-toast');
+            if(!toast) {
+                toast = document.createElement('div');
+                toast.id = 'marina-toast';
+                toast.className = 'fixed top-16 left-1/2 transform -translate-x-1/2 bg-white text-black px-4 py-2 rounded-full text-xs font-bold shadow-lg z-50 transition-opacity duration-300 opacity-0 pointer-events-none';
+                document.body.appendChild(toast);
+            }
+            toast.innerText = msg;
+            toast.style.opacity = '1';
+            setTimeout(() => toast.style.opacity = '0', 2000);
+        }
 
         // Sidebar Actions
         function toggleSidebar() {
@@ -312,8 +350,10 @@ HTML_TEMPLATE = '''
                 chatBox.innerHTML = '';
             }
 
-            // Update title if it's the first message
             const thread = threads.find(t => t.id === activeThreadId);
+            if (!thread) return; // Güvenlik önlemi
+
+            // Update title if it's the first message
             if (thread.messages.length === 0) {
                 thread.title = val.length > 25 ? val.substring(0, 25) + '...' : val;
                 renderHistoryList();
@@ -333,10 +373,8 @@ HTML_TEMPLATE = '''
             const tempId = 'm-' + Date.now();
             appendUI('assistant', '<span class="animate-pulse flex gap-1 items-center h-6"><div class="w-2 h-2 bg-gray-500 rounded-full"></div><div class="w-2 h-2 bg-gray-500 rounded-full animation-delay-200"></div><div class="w-2 h-2 bg-gray-500 rounded-full animation-delay-400"></div></span>', '', tempId);
 
-            // Fetch from backend
             try {
-                // Sadece mevcut thread'in geçmişini gönderiyoruz
-                const historyToSend = thread.messages.slice(0, -1); // exclude just added msg
+                const historyToSend = thread.messages.slice(0, -1);
 
                 const res = await fetch('/chat', {
                     method: 'POST',
@@ -346,7 +384,6 @@ HTML_TEMPLATE = '''
                 
                 const data = await res.json();
                 
-                // Parse think tags if exist in the python output
                 let finalReply = data.reply;
                 let thinkText = "";
                 
@@ -363,10 +400,23 @@ HTML_TEMPLATE = '''
                 saveData();
 
             } catch (e) {
-                document.getElementById(tempId).innerHTML = '<span class="text-red-500">Ağ bağlantısı başarısız oldu.</span>';
+                const tempElement = document.getElementById(tempId);
+                if(tempElement) tempElement.innerHTML = '<span class="text-red-500">Ağ bağlantısı başarısız oldu. Sunucuya ulaşılamıyor.</span>';
+            } finally {
+                isGenerating = false;
+                if(userInput.value.trim().length > 0) sendBtn.classList.add('active');
             }
-            
-            isGenerating = false;
+        }
+
+        // Güvenli Markdown Formatı
+        function parseMarkdown(text) {
+            try {
+                if (typeof marked !== 'undefined') {
+                    return marked.parse(text);
+                }
+            } catch (e) {}
+            // Eğer Marked CDN yüklenmezse diye Fallback
+            return text.replace(/\\n/g, '<br>');
         }
 
         // Render UI Elements
@@ -397,8 +447,8 @@ HTML_TEMPLATE = '''
                     bubble.innerHTML += thinkHtml;
                 }
                 
-                // Parse markdown content
-                bubble.innerHTML += marked.parse(content === '<span class="animate-pulse flex gap-1 items-center h-6"><div class="w-2 h-2 bg-gray-500 rounded-full"></div><div class="w-2 h-2 bg-gray-500 rounded-full animation-delay-200"></div><div class="w-2 h-2 bg-gray-500 rounded-full animation-delay-400"></div></span>' ? content : content);
+                const isLoader = content.includes('animate-pulse');
+                bubble.innerHTML += isLoader ? content : parseMarkdown(content);
                 
                 row.appendChild(bubble);
             }
