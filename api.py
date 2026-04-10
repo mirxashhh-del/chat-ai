@@ -9,9 +9,7 @@ app = Flask(__name__)
 CORS(app)
 
 # -------------------------------------------------------------
-
-# 1. API KEY VE YENİ MODELLER AYARI
-
+# 1. API KEY VE YENİ MODELLER AYARI (LIMITSIZ/ÜCRETSİZ ODAKLI)
 # -------------------------------------------------------------
 
 API_KEY = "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"
@@ -46,9 +44,7 @@ app.jinja_env.variable_start_string = '[[['
 app.jinja_env.variable_end_string = ']]]'
 
 HTML_TEMPLATE = '''
-
 <!DOCTYPE html>
-
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
@@ -197,7 +193,6 @@ HTML_TEMPLATE = '''
         color: var(--accent); 
     }
 </style>
-
 </head>
 <body>
 
@@ -269,11 +264,11 @@ HTML_TEMPLATE = '''
         
         <div class="select-wrapper glow-fx flex gap-2 items-center">
             <select id="topModelSelect" onchange="changeModel(this.value)" class="top-model-select">
-                <option value="Qwen/Qwen2.5-Coder-32B-Instruct">Qwen 2.5 Coder 32B (Kod)</option>
-                <option value="deepseek-ai/DeepSeek-R1">DeepSeek R1 (Mantık/Chat)</option>
-                <option value="openai/gpt-oss-120b">gpt-oss-120b (Güçlü Chat)</option>
-                <option value="Qwen/Qwen2.5-7B-Instruct-1M">Qwen 2.5 7B Instruct 1M</option>
-                <option value="Qwen/Qwen3-4B-Thinking-2507">Qwen 3 4B Thinking</option>
+                <option value="meta-llama/Llama-3.2-3B-Instruct">Llama 3.2 3B (Limitsiz/Ücretsiz)</option>
+                <option value="Qwen/Qwen2.5-7B-Instruct">Qwen 2.5 7B (Ücretsiz/Stabil)</option>
+                <option value="mistralai/Mistral-7B-Instruct-v0.3">Mistral 7B v0.3 (Hızlı)</option>
+                <option value="microsoft/Phi-3-mini-4k-instruct">Phi-3 Mini (Ultra Hızlı)</option>
+                <option value="Qwen/Qwen2.5-Coder-7B-Instruct">Qwen Coder 7B (Kod Odaklı)</option>
             </select>
         </div>
 
@@ -347,7 +342,7 @@ HTML_TEMPLATE = '''
     let appLang = localStorage.getItem('mnz_lang') || 'TR';
     let isLightMode = localStorage.getItem('mnz_theme') === 'light';
     
-    let selectedModel = localStorage.getItem('mnz_model') || 'Qwen/Qwen2.5-Coder-32B-Instruct';
+    let selectedModel = localStorage.getItem('mnz_model') || 'meta-llama/Llama-3.2-3B-Instruct';
     
     let userProfile = JSON.parse(localStorage.getItem('mnz_profile')) || { name: 'User' };
     
@@ -357,7 +352,6 @@ HTML_TEMPLATE = '''
     let abortController = null;
     let retryQueue = null; 
 
-    // Modellerin özellikleri açık kapalı mı tutulacak değişkenleri
     let isThinkEnabled = false;
     let isSearchEnabled = false;
 
@@ -391,7 +385,6 @@ HTML_TEMPLATE = '''
     window.onload = () => {
         if (threads.length === 0) createNewChat(false);
         if (!activeThreadId || !threads.find(t => t.id === activeThreadId)) activeThreadId = threads[0].id;
-        
         applySettings();
         updateProfileUI();
         renderHistoryList();
@@ -430,7 +423,6 @@ HTML_TEMPLATE = '''
     function applySettings() {
         document.getElementById('langSelect').value = appLang;
         document.getElementById('topModelSelect').value = selectedModel;
-        
         if(isLightMode) {
             document.body.classList.add('light-mode');
             document.getElementById('themeKnob').style.transform = 'translateX(24px)';
@@ -473,9 +465,6 @@ HTML_TEMPLATE = '''
         document.getElementById('userInput').placeholder = dict[appLang].placeholder;
         const emptyEl = document.getElementById('emptyTitleText');
         if(emptyEl) emptyEl.innerText = dict[appLang].emptyTitle;
-        document.querySelectorAll('.t-copy').forEach(el => el.innerText = dict[appLang].copy);
-        document.querySelectorAll('.t-dl').forEach(el => el.innerText = dict[appLang].download);
-        document.querySelectorAll('.t-skip').forEach(el => el.innerText = dict[appLang].skip);
     }
 
     const userInput = document.getElementById('userInput');
@@ -489,14 +478,12 @@ HTML_TEMPLATE = '''
         else sendBtn.classList.remove('active');
     });
 
-    // ENTER TUŞU İŞLEVİ DEĞİŞTİRİLDİ (Sadece normal yazımda alt satıra iner. Ctrl+Enter gönderir)
     userInput.addEventListener('keydown', function(e) {
         if(e.key === 'Enter') {
             if (e.ctrlKey) {
-                e.preventDefault(); // Varsayılanı engelle (alt satıra inme)
+                e.preventDefault();
                 if(sendBtn.classList.contains('active')) send();
             }
-            // Eğer ctrl'ye basılmamışsa, hiçbir e.preventDefault() yapılmaz, normalce alt satıra iner (Liste yapmak için)
         }
     });
 
@@ -511,7 +498,7 @@ HTML_TEMPLATE = '''
             if(featureName === 'Think') isThinkEnabled = true;
             if(featureName === 'Search') isSearchEnabled = true;
         }
-        showToast(`${featureName}: ${!isActive ? 'AÇIK (ON)' : 'KAPALI (OFF)'}`);
+        showToast(`${featureName}: ${!isActive ? 'AÇIK' : 'KAPALI'}`);
     }
 
     function showToast(msg) {
@@ -554,16 +541,10 @@ HTML_TEMPLATE = '''
     window.deleteChat = function(e, id) {
         e.stopPropagation(); 
         if(isGenerating) return;
-        
         threads = threads.filter(t => t.id !== id);
-        
-        if(threads.length === 0) {
-            createNewChat(false);
-        } else if(activeThreadId === id) {
-            loadThread(threads[0].id);
-        } else {
-            renderHistoryList();
-        }
+        if(threads.length === 0) createNewChat(false);
+        else if(activeThreadId === id) loadThread(threads[0].id);
+        else renderHistoryList();
         saveData();
     };
 
@@ -572,18 +553,11 @@ HTML_TEMPLATE = '''
         activeThreadId = id;
         localStorage.setItem('mnz_active_thread', id);
         chatBox.innerHTML = '';
-        
         const thread = threads.find(t => t.id === id);
         if (thread && thread.messages.length > 0) {
             thread.messages.forEach(m => appendUI(m.role, m.content, m.think, m.images, false));
         } else {
-            chatBox.innerHTML = `
-                <div class="flex flex-col items-center justify-center h-full text-center text-[var(--text-muted)] px-4 msg-enter">
-                    <div class="w-16 h-16 rounded-2xl bg-[var(--hover-bg)] flex items-center justify-center mb-5 shadow-lg shadow-red-500/10 glow-fx">
-                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="drop-shadow-md"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-                    </div>
-                    <h2 id="emptyTitleText" class="text-xl font-bold text-[var(--text-main)] mb-2 tracking-wide">${dict[appLang].emptyTitle}</h2>
-                </div>`;
+            chatBox.innerHTML = `<div class="flex flex-col items-center justify-center h-full text-center text-[var(--text-muted)] px-4 msg-enter"><div class="w-16 h-16 rounded-2xl bg-[var(--hover-bg)] flex items-center justify-center mb-5 shadow-lg shadow-red-500/10 glow-fx"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg></div><h2 id="emptyTitleText" class="text-xl font-bold text-[var(--text-main)] mb-2 tracking-wide">${dict[appLang].emptyTitle}</h2></div>`;
         }
         renderHistoryList();
         setTimeout(scrollToBottom, 50);
@@ -595,18 +569,8 @@ HTML_TEMPLATE = '''
         threads.forEach(t => {
             const div = document.createElement('div');
             const isActive = t.id === activeThreadId;
-            
             div.className = `group p-3 rounded-xl cursor-pointer text-sm transition mb-1 flex items-center justify-between glow-fx ${isActive ? 'bg-[var(--user-msg)] text-[var(--text-main)] font-bold' : 'text-[var(--text-muted)] hover:bg-[var(--hover-bg)] font-medium'}`;
-            
-            div.innerHTML = `
-                <div class="flex items-center gap-2 overflow-hidden w-full" onclick="loadThread('${t.id}'); toggleSidebar();">
-                    <svg class="shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2-2z"></path></svg> 
-                    <span class="truncate pr-2">${t.title}</span>
-                </div>
-                <button onclick="deleteChat(event, '${t.id}')" class="shrink-0 text-gray-500 hover:text-red-500 transition opacity-0 group-hover:opacity-100 p-1 rounded-md hover:bg-red-500/10 glow-fx">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                </button>
-            `;
+            div.innerHTML = `<div class="flex items-center gap-2 overflow-hidden w-full" onclick="loadThread('${t.id}'); toggleSidebar();"><svg class="shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2-2z"></path></svg> <span class="truncate pr-2">${t.title}</span></div><button onclick="deleteChat(event, '${t.id}')" class="shrink-0 text-gray-500 hover:text-red-500 transition opacity-0 group-hover:opacity-100 p-1 rounded-md hover:bg-red-500/10 glow-fx"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button>`;
             list.appendChild(div);
         });
     }
@@ -615,35 +579,12 @@ HTML_TEMPLATE = '''
 
     function handleFilesSelect(e) {
         const files = Array.from(e.target.files);
-        if(!files.length) return;
-        
         const images = files.filter(f => f.type.startsWith('image/')).slice(0, 10);
-        const otherFiles = files.filter(f => !f.type.startsWith('image/'));
-        
-        const totalSize = files.reduce((acc, f) => acc + f.size, 0);
-        if(totalSize > 100 * 1024 * 1024) {
-            showToast("Uyarı: Toplam boyut 100MB aştı! AI yavaşlayabilir.");
-        }
-        
         if(images.length > 0) {
-            // HF api üzerinden image support uyarısı
-            showToast("Uyarı: Hugging Face altyapısında düz metin modelleri görsel desteklemeyebilir.");
-            
             images.forEach(file => {
-                if (currentImagesBase64.length >= 10) return;
                 const reader = new FileReader();
-                reader.onload = (event) => {
-                    const b64 = event.target.result;
-                    currentImagesBase64.push(b64);
-                    renderImagePreviews();
-                };
+                reader.onload = (event) => { currentImagesBase64.push(event.target.result); renderImagePreviews(); };
                 reader.readAsDataURL(file);
-            });
-        }
-
-        if (otherFiles.length > 0) {
-            otherFiles.forEach(f => {
-               userInput.value += `\n[Dosya Ekli: ${f.name} - İçerik AI tarafından sanal taramadan geçirilecek]`;
             });
         }
         e.target.value = '';
@@ -652,100 +593,46 @@ HTML_TEMPLATE = '''
     function renderImagePreviews() {
         const container = document.getElementById('imagePreviewContainer');
         container.innerHTML = '';
-        if (currentImagesBase64.length === 0) {
-            container.classList.add('hidden');
-            return;
-        }
+        if (currentImagesBase64.length === 0) { container.classList.add('hidden'); return; }
         container.classList.remove('hidden');
         currentImagesBase64.forEach((b64, index) => {
-            container.innerHTML += `
-            <div class="relative inline-block hover:scale-105 transition">
-                <img src="${b64}" class="w-14 h-14 object-cover rounded-lg border border-[var(--border-color)]">
-                <button onclick="removeImage(${index})" class="absolute -top-2 -right-2 bg-[var(--bg-color)] border border-[var(--border-color)] rounded-full p-0.5 action-btn h-5 w-5 flex items-center justify-center glow-fx">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                </button>
-            </div>`;
+            container.innerHTML += `<div class="relative inline-block hover:scale-105 transition"><img src="${b64}" class="w-14 h-14 object-cover rounded-lg border border-[var(--border-color)]"><button onclick="removeImage(${index})" class="absolute -top-2 -right-2 bg-[var(--bg-color)] border border-[var(--border-color)] rounded-full p-0.5 h-5 w-5 flex items-center justify-center glow-fx"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></div>`;
         });
     }
     
-    function removeImage(index) {
-        currentImagesBase64.splice(index, 1);
-        renderImagePreviews();
-    }
+    function removeImage(index) { currentImagesBase64.splice(index, 1); renderImagePreviews(); }
 
     window.copyCode = function(btn, b64Code) {
-        const code = decodeCode(b64Code);
-        navigator.clipboard.writeText(code).then(() => {
+        navigator.clipboard.writeText(decodeCode(b64Code)).then(() => {
             const span = btn.querySelector('span');
-            const originalText = span.innerText;
             span.innerText = "OK!";
-            btn.style.color = "var(--accent)";
-            setTimeout(() => { span.innerText = originalText; btn.style.color = ""; }, 2000);
+            setTimeout(() => { span.innerText = dict[appLang].copy; }, 2000);
         });
     }
 
     window.downloadCode = function(b64Code, ext) {
-        const code = decodeCode(b64Code);
-        const blob = new Blob([code], { type: 'text/plain' });
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
+        a.href = URL.createObjectURL(new Blob([decodeCode(b64Code)], { type: 'text/plain' }));
         a.download = `mnz_code_${Date.now()}.${ext === 'text' ? 'txt' : ext}`;
         a.click();
-        URL.revokeObjectURL(a.href);
-    }
-
-    function bindContextEvents(bubbleEl, contentStr) {
-        bubbleEl.addEventListener('pointerdown', (e) => {
-            pressTimer = setTimeout(() => {
-                showContextMenu(e, contentStr);
-            }, 600);
-        });
-        bubbleEl.addEventListener('pointerup', () => clearTimeout(pressTimer));
-        bubbleEl.addEventListener('pointerleave', () => clearTimeout(pressTimer));
-        bubbleEl.addEventListener('contextmenu', (e) => {
-            e.preventDefault();
-            showContextMenu(e, contentStr);
-        });
     }
 
     function showContextMenu(e, contentStr) {
         e.preventDefault();
         const menu = document.getElementById('context-menu');
         menu.style.display = 'flex';
-        
-        let x = e.clientX;
-        let y = e.clientY;
-        
-        const rect = menu.getBoundingClientRect();
-        
-        if (x + rect.width > window.innerWidth) x = window.innerWidth - rect.width - 15;
-        if (y + rect.height > window.innerHeight) y = window.innerHeight - rect.height - 15;
-        
-        menu.style.left = x + 'px';
-        menu.style.top = y + 'px';
-        
+        menu.style.left = e.clientX + 'px';
+        menu.style.top = e.clientY + 'px';
         contextTargetMsg = contentStr;
-        clearTimeout(pressTimer);
     }
 
-    function hideContextMenu() {
-        document.getElementById('context-menu').style.display = 'none';
-    }
+    function hideContextMenu() { document.getElementById('context-menu').style.display = 'none'; }
 
     function contextAction(action) {
         hideContextMenu();
-        if(!contextTargetMsg) return;
-        
-        if(action === 'copy') {
-            navigator.clipboard.writeText(contextTargetMsg);
-            showToast("Kopyalandı!");
-        } else if (action === 'edit') {
-            userInput.value = contextTargetMsg;
-            userInput.focus();
-        } else if (action === 'retry') {
-            userInput.value = contextTargetMsg;
-            send();
-        }
+        if(action === 'copy') navigator.clipboard.writeText(contextTargetMsg);
+        else if (action === 'edit') { userInput.value = contextTargetMsg; userInput.focus(); }
+        else if (action === 'retry') { userInput.value = contextTargetMsg; send(); }
     }
 
     async function send(isRetry = false) {
@@ -754,26 +641,17 @@ HTML_TEMPLATE = '''
         if((!val && imagesToSend.length === 0) || isGenerating) return;
 
         if(chatBox.querySelector('#emptyTitleText')) chatBox.innerHTML = '';
-
         const thread = threads.find(t => t.id === activeThreadId);
-        if (!thread) return;
-
-        if (!isRetry && thread.messages.length === 0) {
-            thread.title = val ? (val.length > 25 ? val.substring(0, 25) + '...' : val) : "Yeni Oturum";
-            renderHistoryList();
-        }
 
         if (!isRetry) {
+            if (thread.messages.length === 0) { thread.title = val.substring(0, 25); renderHistoryList(); }
             appendUI('user', val, '', imagesToSend, true);
             thread.messages.push({ role: 'user', content: val, images: imagesToSend });
-            saveData();
         }
         
         retryQueue = { val, imagesToSend };
-
         userInput.value = '';
         userInput.style.height = 'auto';
-        sendBtn.classList.remove('active');
         currentImagesBase64 = [];
         renderImagePreviews();
 
@@ -785,44 +663,25 @@ HTML_TEMPLATE = '''
         const row = document.createElement('div');
         row.className = `message-row assistant msg-enter`;
         row.id = msgId;
-        row.innerHTML = `<div class="bubble assistant-bubble prose" id="bubble-${msgId}">
-            <div id="think-container-${msgId}"></div>
-            <div id="content-${msgId}"><div class="flex gap-1.5 items-center h-6"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div>
-        </div>`;
+        row.innerHTML = `<div class="bubble assistant-bubble prose" id="bubble-${msgId}"><div id="think-container-${msgId}"></div><div id="content-${msgId}"><div class="flex gap-1.5 items-center h-6"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div></div>`;
         chatBox.appendChild(row);
         scrollToBottom();
 
         const contentDiv = document.getElementById(`content-${msgId}`);
         const thinkContainer = document.getElementById(`think-container-${msgId}`);
-        const bubbleEl = document.getElementById(`bubble-${msgId}`);
         
         let fullContentRaw = "";
         let fullThink = "";
-        let finalContent = "";
         let thinkBoxCreated = false;
-        let loaderRemoved = false;
 
         try {
             const historyToSend = thread.messages.slice(0, -1).map(m => ({role: m.role, content: m.content}));
-
             const response = await fetch('/chat_stream', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ 
-                    message: val, 
-                    history: historyToSend, 
-                    model: selectedModel, 
-                    images: imagesToSend,
-                    think_enabled: isThinkEnabled,
-                    search_enabled: isSearchEnabled
-                }),
+                body: JSON.stringify({ message: val, history: historyToSend, model: selectedModel, images: imagesToSend, think_enabled: isThinkEnabled, search_enabled: isSearchEnabled }),
                 signal: abortController.signal
             });
-
-            if(!response.ok) {
-                const errData = await response.json();
-                throw new Error(errData.error?.message || errData.error || "Bilinmeyen API Hatası");
-            }
 
             const reader = response.body.getReader();
             const decoder = new TextDecoder("utf-8");
@@ -831,164 +690,64 @@ HTML_TEMPLATE = '''
             while (true) {
                 const { done, value } = await reader.read();
                 if (done) break;
-                
                 buffer += decoder.decode(value, { stream: true });
                 let lines = buffer.split('\\n');
                 buffer = lines.pop(); 
 
                 for (let line of lines) {
-                    line = line.trim();
                     if (line.startsWith('data: ') && line !== 'data: [DONE]') {
                         try {
-                            const jsonStr = line.slice(6);
-                            if(!jsonStr) continue;
-                            const data = JSON.parse(jsonStr);
-                            
-                            if(data.error) throw new Error(data.error.message || "Model Hatası");
-                            if(!data.choices || data.choices.length === 0) continue;
-                            
+                            const data = JSON.parse(line.slice(6));
                             const delta = data.choices[0].delta;
-                            
-                            if(!loaderRemoved) {
-                                contentDiv.innerHTML = "";
-                                loaderRemoved = true;
-                            }
-
                             if (delta.content) {
                                 fullContentRaw += delta.content;
-                                
                                 if (fullContentRaw.includes('<think>')) {
                                     if(!thinkBoxCreated) {
                                         thinkBoxCreated = true;
-                                        thinkContainer.innerHTML = `
-                                        <details class="think-box group glow-fx" open>
-                                            <summary class="flex justify-between items-center pr-2">
-                                                <div class="flex items-center gap-2">
-                                                    <svg class="animate-spin text-[var(--accent)]" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>
-                                                    <span id="think-title-${msgId}" class="font-bold">Düşünüyor...</span>
-                                                </div>
-                                                <button onclick="skipThink(event, '${msgId}')" id="skip-btn-${msgId}" class="text-xs bg-[var(--bg-color)] px-2 py-1 rounded hover:bg-[var(--accent)] hover:text-white transition font-bold glow-fx t-skip">${dict[appLang].skip}</button>
-                                            </summary>
-                                            <div class="think-content" id="think-text-${msgId}"></div>
-                                        </details>`;
+                                        thinkContainer.innerHTML = `<details class="think-box glow-fx" open><summary><div class="flex items-center gap-2"><svg class="animate-spin text-[var(--accent)]" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg><span id="think-title-${msgId}">Düşünüyor...</span></div><button onclick="skipThink(event, '${msgId}')" id="skip-btn-${msgId}" class="text-xs bg-[var(--bg-color)] px-2 py-1 rounded hover:bg-[var(--accent)] hover:text-white transition font-bold t-skip">Atla</button></summary><div class="think-content" id="think-text-${msgId}"></div></details>`;
                                     }
-
                                     let thinkMatch = fullContentRaw.match(/<think>([\\s\\S]*?)(?:<\\/think>|$)/);
-                                    if (thinkMatch && !skipThinking) {
-                                        fullThink = thinkMatch[1];
-                                        document.getElementById(`think-text-${msgId}`).innerText = fullThink;
-                                    }
-                                    
-                                    finalContent = fullContentRaw.replace(/<think>[\\s\\S]*?(?:<\\/think>|$)/g, '');
+                                    if (thinkMatch && !skipThinking) document.getElementById(`think-text-${msgId}`).innerText = thinkMatch[1];
+                                    contentDiv.innerHTML = marked.parse(fullContentRaw.replace(/<think>[\\s\\S]*?(?:<\\/think>|$)/g, ''));
                                 } else {
-                                    finalContent = fullContentRaw;
+                                    contentDiv.innerHTML = marked.parse(fullContentRaw);
                                 }
-
-                                let displayContent = finalContent;
-                                let tickCount = (displayContent.match(/```/g) ||[]).length;
-                                if (tickCount % 2 !== 0) displayContent += '\\n```';
-                                contentDiv.innerHTML = marked.parse(displayContent);
                                 scrollToBottom();
                             }
-                        } catch(e) {
-                            if (e.name !== 'SyntaxError') throw e; 
-                        }
+                        } catch(e) {}
                     }
                 }
             }
-            
-            if(thinkBoxCreated) {
-                const title = document.getElementById(`think-title-${msgId}`);
-                if(title) {
-                    title.innerText = "Düşünce Süreci Tamamlandı";
-                    title.previousElementSibling.classList.remove('animate-spin');
-                }
-            }
-
-            thread.messages.push({ role: 'assistant', content: finalContent, think: fullThink });
+            thread.messages.push({ role: 'assistant', content: fullContentRaw.replace(/<think>[\\s\\S]*?<\\/think>/g, ''), think: fullThink });
             saveData();
-            bindContextEvents(bubbleEl, finalContent);
-
         } catch (e) {
-            if(e.name !== 'AbortError') {
-                if(!loaderRemoved) contentDiv.innerHTML = "";
-                contentDiv.innerHTML += `
-                    <br><div class="bg-red-500/10 border border-red-500/50 p-3 rounded-lg mt-2 text-sm text-[var(--accent)] font-bold glow-fx flex justify-between items-center gap-3">
-                        <div class="flex items-center gap-2">
-                            <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-                            <span>Hata: Hugging Face API Yanıt Vermedi (${e.message}). Model başlatılıyor olabilir, tekrar deneyin.</span>
-                        </div>
-                        <button onclick="retryLast()" class="bg-red-600 text-white px-3 py-1 rounded-md shrink-0 hover:bg-red-700 transition shadow-md shadow-red-500/20">Tekrar Dene</button>
-                    </div>`;
-            }
-        } finally {
-            isGenerating = false;
-            if(userInput.value.trim().length > 0) sendBtn.classList.add('active');
-        }
+            contentDiv.innerHTML = `<div class="bg-red-500/10 border border-red-500/50 p-3 rounded-lg mt-2 text-sm text-[var(--accent)] font-bold glow-fx flex justify-between items-center gap-3"><span>Bağlantı Hatası: ${e.message}</span><button onclick="retryLast()" class="bg-red-600 text-white px-3 py-1 rounded-md">Tekrar Dene</button></div>`;
+        } finally { isGenerating = false; }
     }
 
-    window.retryLast = function() {
-        if (retryQueue && !isGenerating) {
-            userInput.value = retryQueue.val;
-            currentImagesBase64 = [...retryQueue.imagesToSend];
-            renderImagePreviews();
-            const lastMsg = chatBox.lastElementChild;
-            if (lastMsg && lastMsg.classList.contains('assistant')) lastMsg.remove();
-            send(true); 
-        }
-    }
-
-    window.skipThink = function(e, msgId) {
-        e.preventDefault();
-        skipThinking = true;
-        document.querySelector(`#think-container-${msgId} details`).removeAttribute('open');
-        document.getElementById(`skip-btn-${msgId}`).remove();
-    }
-
+    window.retryLast = function() { if (retryQueue && !isGenerating) { userInput.value = retryQueue.val; currentImagesBase64 = [...retryQueue.imagesToSend]; chatBox.lastElementChild.remove(); send(true); } }
+    window.skipThink = function(e, msgId) { e.preventDefault(); skipThinking = true; document.querySelector(`#think-container-${msgId} details`).removeAttribute('open'); }
     function appendUI(role, content, thinkContent = '', imagesArray = [], animate = false) {
         const row = document.createElement('div');
         row.className = `message-row ${role} ${animate ? 'msg-enter' : ''}`;
-        if(!animate) row.style.opacity = '1';
-
+        row.style.opacity = '1';
         const bubble = document.createElement('div');
-        bubble.className = role === 'user' ? 'bubble user-bubble flex flex-col gap-2 shadow-sm glow-fx' : 'bubble assistant-bubble prose';
-        
+        bubble.className = role === 'user' ? 'bubble user-bubble flex flex-col gap-2' : 'bubble assistant-bubble prose';
         if (role === 'user') {
-            if(imagesArray && imagesArray.length > 0) {
-                const imgContainer = document.createElement('div');
-                imgContainer.className = "flex flex-wrap gap-2";
-                imagesArray.forEach(imgB64 => {
-                    const img = document.createElement('img');
-                    img.src = imgB64;
-                    img.className = "max-w-[100px] h-auto rounded-lg border border-[var(--border-color)]";
-                    imgContainer.appendChild(img);
-                });
-                bubble.appendChild(imgContainer);
+            if(imagesArray.length) {
+                const ic = document.createElement('div'); ic.className = "flex flex-wrap gap-2";
+                imagesArray.forEach(i => { const img = document.createElement('img'); img.src = i; img.className = "max-w-[100px] h-auto rounded-lg"; ic.appendChild(img); });
+                bubble.appendChild(ic);
             }
-            if(content) {
-                const txt = document.createElement('div');
-                txt.innerText = content;
-                bubble.appendChild(txt);
-            }
-            bindContextEvents(bubble, content);
+            const txt = document.createElement('div'); txt.innerText = content; bubble.appendChild(txt);
         } else {
-            let htmlStr = '';
-            if(thinkContent) {
-                htmlStr += `<details class="think-box glow-fx"><summary>Düşünce Süreci</summary><div class="think-content">${thinkContent.replace(/</g,"&lt;").replace(/>/g,"&gt;")}</div></details>`;
-            }
-            htmlStr += marked.parse(content);
-            bubble.innerHTML = htmlStr;
-            bindContextEvents(bubble, content);
+            bubble.innerHTML = (thinkContent ? `<details class="think-box"><summary>Düşünce Süreci</summary><div class="think-content">${thinkContent}</div></details>` : '') + marked.parse(content);
         }
-
-        row.appendChild(bubble);
-        chatBox.appendChild(row);
-        scrollToBottom();
+        row.appendChild(bubble); chatBox.appendChild(row); scrollToBottom();
     }
-
     function scrollToBottom() { chatBox.scrollTop = chatBox.scrollHeight; }
+    function bindContextEvents(el, str) { el.oncontextmenu = (e) => showContextMenu(e, str); }
 </script>
-
 </body>
 </html>
 '''
@@ -1000,81 +759,37 @@ def index():
 @app.route('/chat_stream', methods=['POST'])
 def chat_stream():
     data = request.json
-    user_msg = data.get('message', '')
-    history = data.get('history', [])
-    model = data.get('model', 'Qwen/Qwen2.5-Coder-32B-Instruct')
-    images_b64 = data.get('images', [])
-
-    # Butonların aktiflik durumunu backend'e çekiyoruz
-    think_enabled = data.get('think_enabled', False)
-    search_enabled = data.get('search_enabled', False)
-
-    # Dinamik Persona Oluşturma
+    model = data.get('model', 'meta-llama/Llama-3.2-3B-Instruct')
+    
     current_persona = PERSONA
-    if think_enabled:
-        current_persona += "\n\n[SYSTEM OVERRIDE: THINK MODE ACTIVATED]: You MUST think step-by-step to provide the best hacker/developer solution. You MUST wrap your entire internal thought process inside <think> and </think> XML tags before giving your final output."
-
-    if search_enabled:
-        current_persona += "\n\n[SYSTEM OVERRIDE: SEARCH MODULE ACTIVATED]: Simulate deep internet and dark-web access. Actively search your deepest knowledge bases to provide the most updated, real-time-like comprehensive data as if you just scraped the internet."
-
+    if data.get('think_enabled'):
+        current_persona += "\n\n[SYSTEM OVERRIDE: THINK MODE]: Wrap thought process inside <think> tags."
+    
     messages = [{"role": "system", "content": current_persona}]
-
-    for h in history[-10:]:
+    for h in data.get('history', [])[-10:]:
         messages.append({"role": h['role'], "content": h['content']})
-
-    # Resim ve Metin Mesajı Ayarı
-    if images_b64 and len(images_b64) > 0:
-        content_arr = [{"type": "text", "text": user_msg if user_msg else "Describe these images."}]
-        for img in images_b64:
-            content_arr.append({"type": "image_url", "image_url": {"url": img}})
-        
-        messages.append({
-            "role": "user",
-            "content": content_arr
-        })
+    
+    if data.get('images'):
+        content = [{"type": "text", "text": data.get('message', '')}]
+        for img in data.get('images'):
+            content.append({"type": "image_url", "image_url": {"url": img}})
+        messages.append({"role": "user", "content": content})
     else:
-        messages.append({"role": "user", "content": user_msg})
+        messages.append({"role": "user", "content": data.get('message', '')})
 
     try:
-        # HUGGING FACE INFERENCE API ENDPOINT KULLANIMI
+        # HF Router (Ücretsiz modeller için en stabil API yolu)
         hf_url = "https://router.huggingface.co/v1/chat/completions"
-        
         r = requests.post(
             hf_url,
-            headers={
-                "Authorization": f"Bearer {API_KEY}",
-                "Content-Type": "application/json"
-            },
-            json={
-                "model": model,
-                "messages": messages, 
-                "stream": True,
-                "temperature": 0.8,
-                "max_tokens": 4096,
-                "top_p": 0.95
-            },
-            stream=True,
-            timeout=120
+            headers={"Authorization": f"Bearer {API_KEY}", "Content-Type": "application/json"},
+            json={"model": model, "messages": messages, "stream": True, "temperature": 0.7, "max_tokens": 2048},
+            stream=True, timeout=60
         )
-
-        if r.status_code != 200:
-            try:
-                err_data = r.json()
-                return jsonify(err_data), r.status_code
-            except:
-                return jsonify({'error': {'message': f'HTTP Error {r.status_code} - Model yükleniyor veya aktif değil.'}}), r.status_code
-
-        def generate():
-            for chunk in r.iter_content(chunk_size=1024):
-                if chunk:
-                    yield chunk
-
-        return Response(generate(), content_type='text/event-stream')
-
+        return Response(r.iter_content(chunk_size=1024), content_type='text/event-stream')
     except Exception as e:
         return jsonify({'error': {'message': str(e)}}), 500
 
 if __name__ == '__main__':
-    port = int(os.environ.get("PORT", 5000))
-    app.run(host='0.0.0.0', port=port)
+    app.run(host='0.0.0.0', port=int(os.environ.get("PORT", 5000)))
     
