@@ -1,9 +1,5 @@
-# KOD ÖZETİ:
-# Bu kod, Flask tabanlı bir web arayüzü sunar ve OpenRouter API'si üzerinden yapay zeka modelleriyle iletişim kurar. 
-# Görüntü (vision) desteklemeyen modellerde resim gönderildiğinde hata alınmasını önlemek için bir kontrol eklendi.
-# "temperature" parametresi bazı reasoning (düşünen) modellerde hata verdiği için API isteğinden çıkarıldı.
-# JS tarafında delta.reasoning ile birlikte delta.reasoning_content de kontrol edilerek API güncellemelerine uyumluluk sağlandı.
-
+# Mevcut kodun özeti: Flask tabanlı, OpenRouter API kullanan, stream destekli ve 
+# "MNZ GPT" temalı bir yapay zeka arayüzü.
 import os
 import json
 import requests
@@ -673,9 +669,7 @@ HTML_TEMPLATE = '''
                                     loaderRemoved = true;
                                 }
 
-                                const reasonStr = delta.reasoning || delta.reasoning_content;
-                                
-                                if (reasonStr) {
+                                if (delta.reasoning) {
                                     if(!thinkBoxCreated) {
                                         thinkBoxCreated = true;
                                         thinkContainer.innerHTML = `
@@ -691,7 +685,7 @@ HTML_TEMPLATE = '''
                                         </details>`;
                                     }
                                     if(!skipThinking) {
-                                        fullThink += reasonStr;
+                                        fullThink += delta.reasoning;
                                         document.getElementById(`think-text-${msgId}`).innerText = fullThink;
                                         scrollToBottom();
                                     }
@@ -815,9 +809,7 @@ def chat_stream():
     for h in history[-10:]:
         messages.append({"role": h['role'], "content": h['content']})
     
-    supports_vision = any(m in model.lower() for m in ['gpt-4o', 'hermes', 'vision'])
-    
-    if image_b64 and supports_vision:
+    if image_b64:
         messages.append({
             "role": "user",
             "content":[
@@ -826,8 +818,6 @@ def chat_stream():
             ]
         })
     else:
-        if image_b64 and not user_msg:
-            user_msg = "[Resim eklendi ancak seçili model görüntü işlemeyi desteklemiyor.]"
         messages.append({"role": "user", "content": user_msg})
 
     try:
@@ -843,7 +833,8 @@ def chat_stream():
                 "model": model, 
                 "messages": messages,
                 "include_reasoning": True,
-                "stream": True
+                "stream": True,
+                "temperature": 0.7
             },
             stream=True,
             timeout=120
@@ -869,4 +860,3 @@ def chat_stream():
 if __name__ == '__main__':
     port = int(os.environ.get("PORT", 5000))
     app.run(host='0.0.0.0', port=port)
-    
