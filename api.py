@@ -59,7 +59,6 @@ HTML_TEMPLATE = '''
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
-```
     :root {
         --bg-color: #121212;
         --sidebar-bg: #0a0a0a;
@@ -198,12 +197,10 @@ HTML_TEMPLATE = '''
         color: var(--accent); 
     }
 </style>
-```
 
 </head>
 <body>
 
-````
 <div id="sidebar-overlay" class="fixed inset-0 glass-overlay z-40 hidden opacity-0" onclick="toggleSidebar()"></div>
 
 <div id="sidebar" class="fixed inset-y-0 left-0 w-72 sm:w-80 transform -translate-x-full z-50 flex flex-col shadow-2xl">
@@ -272,7 +269,6 @@ HTML_TEMPLATE = '''
         
         <div class="select-wrapper glow-fx flex gap-2 items-center">
             <select id="topModelSelect" onchange="changeModel(this.value)" class="top-model-select">
-                <!-- HUGGING FACE GÜÇLÜ VE HACK MODELLERİ -->
                 <option value="Qwen/Qwen2.5-Coder-32B-Instruct">Qwen 2.5 Coder 32B (Kod)</option>
                 <option value="deepseek-ai/DeepSeek-R1">DeepSeek R1 (Mantık/Chat)</option>
                 <option value="openai/gpt-oss-120b">gpt-oss-120b (Güçlü Chat)</option>
@@ -604,7 +600,7 @@ HTML_TEMPLATE = '''
             
             div.innerHTML = `
                 <div class="flex items-center gap-2 overflow-hidden w-full" onclick="loadThread('${t.id}'); toggleSidebar();">
-                    <svg class="shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg> 
+                    <svg class="shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2-2z"></path></svg> 
                     <span class="truncate pr-2">${t.title}</span>
                 </div>
                 <button onclick="deleteChat(event, '${t.id}')" class="shrink-0 text-gray-500 hover:text-red-500 transition opacity-0 group-hover:opacity-100 p-1 rounded-md hover:bg-red-500/10 glow-fx">
@@ -992,7 +988,6 @@ HTML_TEMPLATE = '''
 
     function scrollToBottom() { chatBox.scrollTop = chatBox.scrollHeight; }
 </script>
-````
 
 </body>
 </html>
@@ -1000,87 +995,86 @@ HTML_TEMPLATE = '''
 
 @app.route('/')
 def index():
-return render_template_string(HTML_TEMPLATE)
+    return render_template_string(HTML_TEMPLATE)
 
 @app.route('/chat_stream', methods=['POST'])
 def chat_stream():
-data = request.json
-user_msg = data.get('message', '')
-history = data.get('history', [])
-model = data.get('model', 'Qwen/Qwen2.5-Coder-32B-Instruct')
-images_b64 = data.get('images', [])
+    data = request.json
+    user_msg = data.get('message', '')
+    history = data.get('history', [])
+    model = data.get('model', 'Qwen/Qwen2.5-Coder-32B-Instruct')
+    images_b64 = data.get('images', [])
 
-```
-# Butonların aktiflik durumunu backend'e çekiyoruz
-think_enabled = data.get('think_enabled', False)
-search_enabled = data.get('search_enabled', False)
+    # Butonların aktiflik durumunu backend'e çekiyoruz
+    think_enabled = data.get('think_enabled', False)
+    search_enabled = data.get('search_enabled', False)
 
-# Dinamik Persona Oluşturma (Think ve Search özelliklerine göre Modifiye Edilir)
-current_persona = PERSONA
-if think_enabled:
-    current_persona += "\n\n[SYSTEM OVERRIDE: THINK MODE ACTIVATED]: You MUST think step-by-step to provide the best hacker/developer solution. You MUST wrap your entire internal thought process inside <think> and </think> XML tags before giving your final output."
+    # Dinamik Persona Oluşturma
+    current_persona = PERSONA
+    if think_enabled:
+        current_persona += "\n\n[SYSTEM OVERRIDE: THINK MODE ACTIVATED]: You MUST think step-by-step to provide the best hacker/developer solution. You MUST wrap your entire internal thought process inside <think> and </think> XML tags before giving your final output."
 
-if search_enabled:
-    current_persona += "\n\n[SYSTEM OVERRIDE: SEARCH MODULE ACTIVATED]: Simulate deep internet and dark-web access. Actively search your deepest knowledge bases to provide the most updated, real-time-like comprehensive data as if you just scraped the internet."
+    if search_enabled:
+        current_persona += "\n\n[SYSTEM OVERRIDE: SEARCH MODULE ACTIVATED]: Simulate deep internet and dark-web access. Actively search your deepest knowledge bases to provide the most updated, real-time-like comprehensive data as if you just scraped the internet."
 
-messages = [{"role": "system", "content": current_persona}]
+    messages = [{"role": "system", "content": current_persona}]
 
-for h in history[-10:]:
-    messages.append({"role": h['role'], "content": h['content']})
+    for h in history[-10:]:
+        messages.append({"role": h['role'], "content": h['content']})
 
-# Resim ve Metin Mesajı Ayarı
-if images_b64 and len(images_b64) > 0:
-    content_arr = [{"type": "text", "text": user_msg if user_msg else "Describe these images."}]
-    for img in images_b64:
-        content_arr.append({"type": "image_url", "image_url": {"url": img}})
+    # Resim ve Metin Mesajı Ayarı
+    if images_b64 and len(images_b64) > 0:
+        content_arr = [{"type": "text", "text": user_msg if user_msg else "Describe these images."}]
+        for img in images_b64:
+            content_arr.append({"type": "image_url", "image_url": {"url": img}})
+        
+        messages.append({
+            "role": "user",
+            "content": content_arr
+        })
+    else:
+        messages.append({"role": "user", "content": user_msg})
+
+    try:
+        # HUGGING FACE INFERENCE API ENDPOINT KULLANIMI
+        hf_url = "https://router.huggingface.co/v1/chat/completions"
+        
+        r = requests.post(
+            hf_url,
+            headers={
+                "Authorization": f"Bearer {API_KEY}",
+                "Content-Type": "application/json"
+            },
+            json={
+                "model": model,
+                "messages": messages, 
+                "stream": True,
+                "temperature": 0.8,
+                "max_tokens": 4096,
+                "top_p": 0.95
+            },
+            stream=True,
+            timeout=120
+        )
+
+        if r.status_code != 200:
+            try:
+                err_data = r.json()
+                return jsonify(err_data), r.status_code
+            except:
+                return jsonify({'error': {'message': f'HTTP Error {r.status_code} - Model yükleniyor veya aktif değil.'}}), r.status_code
+
+        def generate():
+            for chunk in r.iter_content(chunk_size=1024):
+                if chunk:
+                    yield chunk
+
+        return Response(generate(), content_type='text/event-stream')
+
+    except Exception as e:
+        return jsonify({'error': {'message': str(e)}}), 500
+
+if __name__ == '__main__':
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host='0.0.0.0', port=port)
     
-    messages.append({
-        "role": "user",
-        "content": content_arr
-    })
-else:
-    messages.append({"role": "user", "content": user_msg})
-
-try:
-    # HUGGING FACE INFERENCE API ENDPOINT KULLANIMI
-    hf_url = "https://router.huggingface.co/v1/chat/completions"
-    
-    r = requests.post(
-        hf_url,
-        headers={
-            "Authorization": f"Bearer {API_KEY}",
-            "Content-Type": "application/json"
-        },
-        json={
-            "model": model,
-            "messages": messages, 
-            "stream": True,
-            "temperature": 0.8,
-            "max_tokens": 4096,
-            "top_p": 0.95
-        },
-        stream=True,
-        timeout=120
-    )
-
-    if r.status_code != 200:
-        try:
-            err_data = r.json()
-            return jsonify(err_data), r.status_code
-        except:
-            return jsonify({'error': {'message': f'HTTP Error {r.status_code} - Model yükleniyor veya aktif değil.'}}), r.status_code
-
-    def generate():
-        for chunk in r.iter_content(chunk_size=1024):
-            if chunk:
-                yield chunk
-
-    return Response(generate(), content_type='text/event-stream')
-
-except Exception as e:
-    return jsonify({'error': {'message': str(e)}}), 500
-```
-
-if **name** == '**main**':
-port = int(os.environ.get("PORT", 5000))
-app.run(host='0.0.0.0', port=port)
