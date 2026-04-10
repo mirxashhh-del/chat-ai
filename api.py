@@ -14,7 +14,12 @@ CORS(app)
 
 # -------------------------------------------------------------
 
-API_KEY = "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"
+# Birden fazla API anahtarı havuzu (Round Robin sistemi için)
+API_KEYS = [
+    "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",
+    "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"
+]
+key_index = 0
 
 # Worm AI Persona (RED TEAM / DEVELOPER MODE - ULTRA JAILBREAK)
 
@@ -999,11 +1004,16 @@ def index():
 
 @app.route('/chat_stream', methods=['POST'])
 def chat_stream():
+    global key_index
     data = request.json
     user_msg = data.get('message', '')
     history = data.get('history', [])
     model = data.get('model', 'Qwen/Qwen2.5-Coder-32B-Instruct')
     images_b64 = data.get('images', [])
+
+    # API Anahtarı Havuzundan bir tane seç (Round Robin)
+    current_key = API_KEYS[key_index % len(API_KEYS)]
+    key_index += 1
 
     # Butonların aktiflik durumunu backend'e çekiyoruz
     think_enabled = data.get('think_enabled', False)
@@ -1042,7 +1052,7 @@ def chat_stream():
         r = requests.post(
             hf_url,
             headers={
-                "Authorization": f"Bearer {API_KEY}",
+                "Authorization": f"Bearer {current_key}",
                 "Content-Type": "application/json"
             },
             json={
@@ -1077,3 +1087,4 @@ def chat_stream():
 if __name__ == '__main__':
     port = int(os.environ.get("PORT", 5000))
     app.run(host='0.0.0.0', port=port)
+    
