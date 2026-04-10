@@ -227,7 +227,7 @@ HTML_TEMPLATE = '''
             
             <div class="select-wrapper glow-fx flex gap-2 items-center">
                 <select id="topModelSelect" onchange="changeModel(this.value)" class="top-model-select">
-                    <option value="nousresearch/hermes-3-llama-3.1-405b">Hermes 3 (SANSÜRSÜZ)</option>
+                    <option value="nousresearch/hermes-3-llama-3.1-405b">Hermes 3</option>
                     <option value="openai/gpt-4o-mini">GPT-4o Mini (Görsel)</option>
                 </select>
             </div>
