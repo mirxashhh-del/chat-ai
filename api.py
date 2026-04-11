@@ -15,6 +15,7 @@ CORS(app)
 API_KEYS = [
     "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" 
 ]
+key_index = 0
 
 # SADECE DESTEKLENEN MODELLER (Chat model olanlar)
 SUPPORTED_MODELS = {
