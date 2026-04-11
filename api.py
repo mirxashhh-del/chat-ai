@@ -160,15 +160,16 @@ HTML_TEMPLATE = '''
         .send-btn.active { opacity: 1; cursor: pointer; transform: scale(1.1); }
         .send-btn.active:hover { background: var(--accent); color: white; transform: scale(1.2) rotate(5deg); }
 
-        .select-wrapper { position: relative; display: flex; align-items: center; justify-content: center; background: var(--hover-bg); padding: 6px 16px; border-radius: 20px; cursor: pointer; transition: all 0.3s ease; }
-        .select-wrapper:hover { background: var(--user-msg); }
-        
-        .model-dropdown { position: absolute; top: 100%; left: 0; right: 0; background: var(--modal-bg); border: 1px solid var(--border-color); border-radius: 12px; margin-top: 8px; z-index: 100; opacity: 0; visibility: hidden; transform: translateY(-10px); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
-        .select-wrapper.open .model-dropdown { opacity: 1; visibility: visible; transform: translateY(0); }
-        .model-option { padding: 10px 16px; cursor: pointer; transition: all 0.2s ease; color: var(--text-main); font-size: 13px; border-bottom: 1px solid var(--border-color); }
-        .model-option:last-child { border-bottom: none; }
-        .model-option:hover { background: var(--accent); color: white; transform: translateX(5px); }
-        .model-option.selected { background: var(--accent); color: white; font-weight: bold; }
+        /* SABİT MODEL SELECT MENÜSÜ - DEĞİŞMEZ ŞEKİL */
+        .model-select-container { position: relative; display: inline-block; }
+        .model-select-button { display: flex; align-items: center; gap: 8px; background: var(--hover-bg); border: 1px solid var(--border-color); border-radius: 20px; padding: 6px 12px; cursor: pointer; transition: all 0.2s ease; }
+        .model-select-button:hover { background: var(--user-msg); border-color: var(--accent); }
+        .model-dropdown-panel { position: absolute; top: 100%; left: 0; margin-top: 8px; background: var(--modal-bg); border: 1px solid var(--border-color); border-radius: 12px; min-width: 220px; z-index: 100; opacity: 0; visibility: hidden; transform: translateY(-10px); transition: all 0.2s ease; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+        .model-select-container.open .model-dropdown-panel { opacity: 1; visibility: visible; transform: translateY(0); }
+        .model-option-item { padding: 10px 16px; cursor: pointer; transition: all 0.2s ease; color: var(--text-main); font-size: 13px; border-bottom: 1px solid var(--border-color); }
+        .model-option-item:last-child { border-bottom: none; }
+        .model-option-item:hover { background: var(--accent); color: white; }
+        .model-option-item.selected { background: var(--accent); color: white; font-weight: bold; }
 
         .prose pre { background: var(--code-bg); padding: 0; border-radius: 12px; overflow: hidden; margin: 12px 0; transition: transform 0.2s ease; }
         .prose pre:hover { transform: scale(1.01); }
@@ -176,11 +177,12 @@ HTML_TEMPLATE = '''
         .prose p { margin-bottom: 10px; }
         .prose p:last-child { margin-bottom: 0; }
 
-        /* DÜŞÜNME MENÜSÜ - KÜÇÜK VE KOMPAKT */
-        .think-popup { display: inline-block; cursor: pointer; background: var(--hover-bg); border: 1px solid var(--accent); border-radius: 8px; padding: 4px 10px; margin-bottom: 8px; font-size: 12px; color: var(--accent); transition: all 0.2s ease; }
-        .think-popup:hover { background: var(--accent); color: white; transform: scale(1.02); }
-        .think-content-hidden { display: none; background: var(--code-bg); border-radius: 8px; padding: 10px; margin-top: 8px; font-size: 12px; color: var(--text-muted); border-left: 3px solid var(--accent); white-space: pre-wrap; }
-        .think-content-hidden.show { display: block; }
+        /* DÜŞÜNME BUTONU - SADECE SİMGE */
+        .think-button { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; background: var(--hover-bg); border: 1px solid var(--accent); border-radius: 20px; padding: 4px 12px; margin-bottom: 8px; font-size: 12px; color: var(--accent); transition: all 0.2s ease; }
+        .think-button:hover { background: var(--accent); color: white; transform: scale(1.02); }
+        .think-button .think-icon { font-size: 14px; }
+        .think-content-panel { display: none; background: var(--code-bg); border-radius: 12px; padding: 12px; margin-top: 8px; font-size: 12px; color: var(--text-muted); border-left: 3px solid var(--accent); white-space: pre-wrap; max-height: 300px; overflow-y: auto; }
+        .think-content-panel.show { display: block; }
 
         .glass-overlay { background: rgba(0,0,0,0.6); backdrop-filter: blur(8px); transition: opacity 0.4s ease; }
         .modal-content { background: var(--modal-bg); border: 1px solid var(--border-color); }
@@ -262,29 +264,29 @@ HTML_TEMPLATE = '''
 <div id="modal-container" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4 glass-overlay">
     <div id="account-modal" class="modal-content w-full max-w-xs rounded-2xl shadow-2xl relative z-10 hidden flex-col overflow-hidden">
         <div class="p-4 border-b border-[var(--border-color)] flex justify-between items-center bg-[var(--sidebar-bg)]">
-            <h3 class="font-bold text-[var(--text-main)]">Hesap Ayarları</h3>
+            <h3 class="font-bold text-[var(--text-main)]" data-i18n="accountSettings">Hesap Ayarları</h3>
             <button onclick="closeModals()" class="action-btn glow-fx"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
         </div>
         <div class="p-5 space-y-4">
             <div class="flex flex-col gap-2">
-                <label class="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Kullanıcı Adı</label>
+                <label class="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider" data-i18n="username">Kullanıcı Adı</label>
                 <input type="text" id="usernameInput" class="glow-fx w-full bg-[var(--input-bg)] text-[var(--text-main)] rounded-lg p-2.5 outline-none transition" placeholder="Adınızı girin...">
             </div>
             <div class="flex justify-between items-center pt-2 border-t border-[var(--border-color)]">
-                <span class="text-sm font-medium">Tema / Theme</span>
+                <span class="text-sm font-medium" data-i18n="theme">Tema / Theme</span>
                 <button id="themeToggle" onclick="toggleTheme()" class="w-12 h-6 rounded-full bg-[var(--text-muted)] relative transition-colors duration-300">
                     <div id="themeKnob" class="w-4 h-4 bg-white rounded-full absolute top-1 left-1 transition-transform duration-300 shadow-sm"></div>
                 </button>
             </div>
             <div class="flex justify-between items-center pb-2">
-                <span class="text-sm font-medium">Dil / Lang</span>
+                <span class="text-sm font-medium" data-i18n="language">Dil / Lang</span>
                 <select id="langSelect" onchange="changeLang(this.value)" class="bg-[var(--input-bg)] text-[var(--text-main)] rounded-md p-1 outline-none text-sm cursor-pointer glow-fx">
                     <option value="TR">TR</option>
                     <option value="EN">EN</option>
                     <option value="RU">RU</option>
                 </select>
             </div>
-            <button onclick="saveAccount()" class="w-full bg-[var(--accent)] text-white font-bold py-2.5 rounded-xl hover:opacity-90 transition shadow-lg shadow-red-500/20 glow-fx">Kaydet</button>
+            <button onclick="saveAccount()" class="w-full bg-[var(--accent)] text-white font-bold py-2.5 rounded-xl hover:opacity-90 transition shadow-lg shadow-red-500/20 glow-fx" data-i18n="save">Kaydet</button>
         </div>
     </div>
 </div>
@@ -295,17 +297,18 @@ HTML_TEMPLATE = '''
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
         </button>
         
-        <div class="select-wrapper glow-fx" id="modelSelectWrapper" onclick="toggleModelDropdown(event)">
-            <div class="flex gap-2 items-center">
+        <!-- SABİT MODEL SELECT MENÜSÜ -->
+        <div class="model-select-container" id="modelSelectContainer">
+            <div class="model-select-button" id="modelSelectButton">
                 <span id="selectedModelName">Qwen 2.5 Coder 32B</span>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </div>
-            <div class="model-dropdown" id="modelDropdown">
-                <div class="model-option" data-value="Qwen/Qwen2.5-Coder-32B-Instruct" data-name="Qwen 2.5 Coder 32B">Qwen 2.5 Coder 32B (Kod)</div>
-                <div class="model-option" data-value="deepseek-ai/DeepSeek-R1" data-name="DeepSeek R1">DeepSeek R1 (Mantık/Chat)</div>
-                <div class="model-option" data-value="openai/gpt-oss-120b" data-name="GPT-OSS 120B">GPT-OSS 120B (Güçlü Chat)</div>
-                <div class="model-option" data-value="Qwen/Qwen2.5-7B-Instruct-1M" data-name="Qwen 2.5 7B">Qwen 2.5 7B Instruct 1M</div>
-                <div class="model-option" data-value="Qwen/Qwen3-4B-Thinking-2507" data-name="Qwen 3 4B">Qwen 3 4B Thinking</div>
+            <div class="model-dropdown-panel" id="modelDropdownPanel">
+                <div class="model-option-item" data-value="Qwen/Qwen2.5-Coder-32B-Instruct" data-name="Qwen 2.5 Coder 32B">Qwen 2.5 Coder 32B (Kod)</div>
+                <div class="model-option-item" data-value="deepseek-ai/DeepSeek-R1" data-name="DeepSeek R1">DeepSeek R1 (Mantık/Chat)</div>
+                <div class="model-option-item" data-value="openai/gpt-oss-120b" data-name="GPT-OSS 120B">GPT-OSS 120B (Güçlü Chat)</div>
+                <div class="model-option-item" data-value="Qwen/Qwen2.5-7B-Instruct-1M" data-name="Qwen 2.5 7B">Qwen 2.5 7B Instruct 1M</div>
+                <div class="model-option-item" data-value="Qwen/Qwen3-4B-Thinking-2507" data-name="Qwen 3 4B">Qwen 3 4B Thinking</div>
             </div>
         </div>
 
@@ -372,12 +375,33 @@ HTML_TEMPLATE = '''
 
 <script>
     const dict = {
-        TR: { newChat: "Yeni Sohbet", history: "Geçmiş Sohbetler", think: "Think", search: "Search", footerText: "AI modelleri hata yapabilir. (Enter: alt satır, Ctrl+Enter: gönder)", placeholder: "Mesajınızı yazın... (Ctrl+Enter)", emptyTitle: "Sisteme sızmaya hazır mısın?", copy: "Kopyala", edit: "Düzenle", retry: "Yeniden Dene", download: "İndir", skip: "Atla", thinkProcess: "💭 Düşünce Sürecini Göster", hideThink: "Gizle" },
-        EN: { newChat: "New Chat", history: "Chat History", think: "Think", search: "Search", footerText: "AI can make mistakes. (Enter: new line, Ctrl+Enter: send)", placeholder: "Type your message... (Ctrl+Enter)", emptyTitle: "Ready to breach the system?", copy: "Copy", edit: "Edit", retry: "Retry", download: "Download", skip: "Skip", thinkProcess: "💭 Show Thinking Process", hideThink: "Hide" },
-        RU: { newChat: "Новый чат", history: "История чатов", think: "Думать", search: "Поиск", footerText: "ИИ может ошибаться. (Enter: новая строка, Ctrl+Enter: отправить)", placeholder: "Напишите сообщение... (Ctrl+Enter)", emptyTitle: "Готов взломать систему?", copy: "Копировать", edit: "Изменить", retry: "Повторить", download: "Скачать", skip: "Пропустить", thinkProcess: "💭 Показать процесс мышления", hideThink: "Скрыть" }
+        TR: { 
+            newChat: "Yeni Sohbet", history: "Geçmiş Sohbetler", think: "Think", search: "Search", 
+            footerText: "AI modelleri hata yapabilir. (Enter: alt satır, Ctrl+Enter: gönder)", 
+            placeholder: "Mesajınızı yazın... (Ctrl+Enter)", emptyTitle: "Sisteme sızmaya hazır mısın?", 
+            copy: "Kopyala", edit: "Düzenle", retry: "Yeniden Dene", download: "İndir", skip: "Atla",
+            thinkButton: "💭 Düşünüyor", thinkProcess: "💭 Düşünce Süreci", hideThink: "Gizle",
+            accountSettings: "Hesap Ayarları", username: "Kullanıcı Adı", theme: "Tema", language: "Dil", save: "Kaydet"
+        },
+        EN: { 
+            newChat: "New Chat", history: "Chat History", think: "Think", search: "Search", 
+            footerText: "AI can make mistakes. (Enter: new line, Ctrl+Enter: send)", 
+            placeholder: "Type your message... (Ctrl+Enter)", emptyTitle: "Ready to breach the system?", 
+            copy: "Copy", edit: "Edit", retry: "Retry", download: "Download", skip: "Skip",
+            thinkButton: "💭 Thinking", thinkProcess: "💭 Thinking Process", hideThink: "Hide",
+            accountSettings: "Account Settings", username: "Username", theme: "Theme", language: "Language", save: "Save"
+        },
+        RU: { 
+            newChat: "Новый чат", history: "История чатов", think: "Думать", search: "Поиск", 
+            footerText: "ИИ может ошибаться. (Enter: новая строка, Ctrl+Enter: отправить)", 
+            placeholder: "Напишите сообщение... (Ctrl+Enter)", emptyTitle: "Готов взломать систему?", 
+            copy: "Копировать", edit: "Изменить", retry: "Повторить", download: "Скачать", skip: "Пропустить",
+            thinkButton: "💭 Думаю", thinkProcess: "💭 Процесс мышления", hideThink: "Скрыть",
+            accountSettings: "Настройки аккаунта", username: "Имя пользователя", theme: "Тема", language: "Язык", save: "Сохранить"
+        }
     };
 
-    // LocalStorage'dan veri yükleme (koruma ile)
+    // LocalStorage'dan veri yükleme
     let threads = [];
     let activeThreadId = null;
     let appLang = localStorage.getItem('mnz_lang') || 'TR';
@@ -386,7 +410,6 @@ HTML_TEMPLATE = '''
     let selectedModelName = localStorage.getItem('mnz_model_name') || 'Qwen 2.5 Coder 32B';
     let userProfile = JSON.parse(localStorage.getItem('mnz_profile')) || { name: 'User' };
     
-    // Kullanıcı adı bazlı veri yükleme (farklı cihazlarda aynı hesap)
     function loadUserData() {
         const storageKey = `mnz_data_${userProfile.name}`;
         const savedData = localStorage.getItem(storageKey);
@@ -465,32 +488,32 @@ HTML_TEMPLATE = '''
         });
         
         updateLanguageUI();
-    };
-
-    function toggleModelDropdown(event) {
-        event.stopPropagation();
-        const wrapper = document.getElementById('modelSelectWrapper');
-        wrapper.classList.toggle('open');
-    }
-    
-    document.addEventListener('click', function() {
-        const wrapper = document.getElementById('modelSelectWrapper');
-        if(wrapper) wrapper.classList.remove('open');
-    });
-    
-    document.querySelectorAll('.model-option').forEach(opt => {
-        opt.addEventListener('click', function() {
-            const value = this.dataset.value;
-            const name = this.dataset.name;
-            selectedModel = value;
-            selectedModelName = name;
-            localStorage.setItem('mnz_model', value);
-            localStorage.setItem('mnz_model_name', name);
-            document.getElementById('selectedModelName').innerText = name;
-            document.getElementById('modelSelectWrapper').classList.remove('open');
-            // Toast mesajı KALDIRILDI - sessiz model seçimi
+        
+        // Model dropdown event listeners
+        document.getElementById('modelSelectButton').addEventListener('click', function(e) {
+            e.stopPropagation();
+            document.getElementById('modelSelectContainer').classList.toggle('open');
         });
-    });
+        
+        document.querySelectorAll('.model-option-item').forEach(opt => {
+            opt.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const value = this.dataset.value;
+                const name = this.dataset.name;
+                selectedModel = value;
+                selectedModelName = name;
+                localStorage.setItem('mnz_model', value);
+                localStorage.setItem('mnz_model_name', name);
+                document.getElementById('selectedModelName').innerText = name;
+                document.getElementById('modelSelectContainer').classList.remove('open');
+                // Toast mesajı yok - sessiz model seçimi
+            });
+        });
+        
+        document.addEventListener('click', function() {
+            document.getElementById('modelSelectContainer').classList.remove('open');
+        });
+    };
 
     function updateProfileUI() {
         document.getElementById('userNameDisplay').innerText = userProfile.name;
@@ -526,7 +549,7 @@ HTML_TEMPLATE = '''
         
         updateProfileUI();
         closeModals();
-        showToast("Hesap kaydedildi!");
+        showToast(dict[appLang].save + "!");
     }
 
     function applySettings() {
@@ -557,26 +580,32 @@ HTML_TEMPLATE = '''
         appLang = val;
         localStorage.setItem('mnz_lang', val);
         updateLanguageUI();
+        // Toast mesajını da güncelle
+        showToast(dict[appLang].language + ": " + val);
     }
 
     function updateLanguageUI() {
+        // Tüm data-i18n etiketlerini güncelle
         document.querySelectorAll('[data-i18n]').forEach(el => {
             const key = el.getAttribute('data-i18n');
             if(dict[appLang][key]) el.innerText = dict[appLang][key];
         });
+        
+        // Placeholder güncelle
         document.getElementById('userInput').placeholder = dict[appLang].placeholder;
+        
+        // Empty title güncelle
         const emptyEl = document.getElementById('emptyTitleText');
         if(emptyEl) emptyEl.innerText = dict[appLang].emptyTitle;
+        
+        // Buton etiketlerini güncelle
         document.querySelectorAll('.t-copy').forEach(el => el.innerText = dict[appLang].copy);
         document.querySelectorAll('.t-dl').forEach(el => el.innerText = dict[appLang].download);
         document.querySelectorAll('.t-skip').forEach(el => el.innerText = dict[appLang].skip);
         
-        document.querySelectorAll('.think-toggle-btn').forEach(btn => {
-            if(btn.classList.contains('show')) {
-                btn.innerHTML = dict[appLang].hideThink;
-            } else {
-                btn.innerHTML = dict[appLang].thinkProcess;
-            }
+        // Think butonlarını güncelle (varsa)
+        document.querySelectorAll('.think-button .think-text').forEach(el => {
+            el.innerText = dict[appLang].thinkButton;
         });
     }
 
@@ -613,7 +642,7 @@ HTML_TEMPLATE = '''
             if(featureName === 'Think') isThinkEnabled = true;
             if(featureName === 'Search') isSearchEnabled = true;
         }
-        showToast(`${featureName}: ${!isActive ? 'AÇIK' : 'KAPALI'}`);
+        showToast(`${featureName}: ${!isActive ? dict[appLang].think : dict[appLang].search}`);
     }
 
     function stopGeneration() {
@@ -801,12 +830,10 @@ HTML_TEMPLATE = '''
         const contentDiv = document.getElementById(`think-hidden-${msgId}`);
         if(contentDiv.classList.contains('show')) {
             contentDiv.classList.remove('show');
-            btn.innerHTML = dict[appLang].thinkProcess;
-            btn.classList.remove('show');
+            btn.querySelector('.think-text').innerText = dict[appLang].thinkProcess;
         } else {
             contentDiv.classList.add('show');
-            btn.innerHTML = dict[appLang].hideThink;
-            btn.classList.add('show');
+            btn.querySelector('.think-text').innerText = dict[appLang].hideThink;
         }
     }
 
@@ -854,7 +881,7 @@ HTML_TEMPLATE = '''
         
         if(action === 'copy') {
             navigator.clipboard.writeText(contextTargetMsg);
-            showToast("Kopyalandı!");
+            showToast(dict[appLang].copy + "!");
         } else if (action === 'edit') {
             userInput.value = contextTargetMsg;
             userInput.focus();
@@ -875,7 +902,7 @@ HTML_TEMPLATE = '''
         if (!thread) return;
 
         if (!isRetry && thread.messages.length === 0) {
-            thread.title = val ? (val.length > 25 ? val.substring(0, 25) + '...' : val) : "Yeni Oturum";
+            thread.title = val ? (val.length > 25 ? val.substring(0, 25) + '...' : val) : dict[appLang].newChat;
             renderHistoryList();
         }
 
@@ -981,8 +1008,11 @@ HTML_TEMPLATE = '''
                                     if(!thinkBoxCreated) {
                                         thinkBoxCreated = true;
                                         thinkContainer.innerHTML = `
-                                        <div class="think-popup" onclick="toggleThinkContent(this, '${msgId}')">${dict[appLang].thinkProcess}</div>
-                                        <div id="think-hidden-${msgId}" class="think-content-hidden"></div>`;
+                                        <div class="think-button" onclick="toggleThinkContent(this, '${msgId}')">
+                                            <span class="think-icon">💭</span>
+                                            <span class="think-text">${dict[appLang].thinkProcess}</span>
+                                        </div>
+                                        <div id="think-hidden-${msgId}" class="think-content-panel"></div>`;
                                     }
 
                                     let thinkMatch = fullContentRaw.match(/<think>([\\s\\S]*?)<\\/think>/);
@@ -1045,13 +1075,6 @@ HTML_TEMPLATE = '''
         }
     }
 
-    window.skipThink = function(e, msgId) {
-        e.preventDefault();
-        skipThinking = true;
-    }
-    
-    window.toggleThinkContent = toggleThinkContent;
-
     function appendUI(role, content, thinkContent = '', imagesArray = [], animate = false) {
         const row = document.createElement('div');
         row.className = `message-row ${role} ${animate ? 'msg-enter' : ''}`;
@@ -1081,11 +1104,14 @@ HTML_TEMPLATE = '''
         } else {
             let htmlStr = '';
             if(thinkContent && thinkContent.trim()) {
-                const msgId = 'think-' + Date.now() + Math.random();
+                const thinkMsgId = 'think-' + Date.now() + Math.random();
                 htmlStr += `
                 <div>
-                    <div class="think-popup" onclick="toggleThinkContent(this, '${msgId}')">${dict[appLang].thinkProcess}</div>
-                    <div id="think-hidden-${msgId}" class="think-content-hidden">${thinkContent.replace(/</g,"&lt;").replace(/>/g,"&gt;")}</div>
+                    <div class="think-button" onclick="toggleThinkContent(this, '${thinkMsgId}')">
+                        <span class="think-icon">💭</span>
+                        <span class="think-text">${dict[appLang].thinkProcess}</span>
+                    </div>
+                    <div id="think-hidden-${thinkMsgId}" class="think-content-panel">${thinkContent.replace(/</g,"&lt;").replace(/>/g,"&gt;")}</div>
                 </div>`;
             }
             htmlStr += marked.parse(content || '');
