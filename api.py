@@ -11,8 +11,10 @@ CORS(app)
 # -------------------------------------------------------------
 # 1. API KEY VE YENİ MODELLER AYARI
 # -------------------------------------------------------------
-API_KEY = [os.getenv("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")]
-key_index = 0
+
+API_KEYS = [
+    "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" 
+]
 
 # SADECE DESTEKLENEN MODELLER (Chat model olanlar)
 SUPPORTED_MODELS = {
