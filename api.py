@@ -8,18 +8,13 @@ from flask_cors import CORS
 app = Flask(__name__)
 CORS(app)
 
-# -------------------------------------------------------------
-# 1. API KEY VE MODELLER AYARI
-# -------------------------------------------------------------
-# !!! ÖNEMLİ: Bu API anahtarlarınız tükenmiş görünüyor !!!
-# Yeni API anahtarları almak için: https://huggingface.co/settings/tokens
 API_KEYS = [
     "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",
     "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"
 ]
 key_index = 0
 
-# SADECE KESİN ÇALIŞTIĞI BİLİNEN MODELLER
+
 SUPPORTED_MODELS = {
     "Qwen/Qwen2.5-Coder-32B-Instruct": "Qwen 2.5 Coder 32B (Kodlama)",
     "Qwen/Qwen2.5-7B-Instruct-1M": "Qwen 2.5 7B (1M Token)",
