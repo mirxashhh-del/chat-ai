@@ -160,7 +160,6 @@ HTML_TEMPLATE = '''
         .send-btn.active { opacity: 1; cursor: pointer; transform: scale(1.1); }
         .send-btn.active:hover { background: var(--accent); color: white; transform: scale(1.2) rotate(5deg); }
 
-        /* SABİT MODEL SELECT MENÜSÜ */
         .model-select-container { position: relative; display: inline-block; }
         .model-select-button { display: flex; align-items: center; gap: 8px; background: var(--hover-bg); border: 1px solid var(--border-color); border-radius: 20px; padding: 6px 12px; cursor: pointer; transition: all 0.2s ease; }
         .model-select-button:hover { background: var(--user-msg); border-color: var(--accent); }
@@ -177,7 +176,6 @@ HTML_TEMPLATE = '''
         .prose p { margin-bottom: 10px; }
         .prose p:last-child { margin-bottom: 0; }
 
-        /* DÜŞÜNME BUTONU - GİZLİ MENÜ İÇİN */
         .think-button { 
             display: inline-flex; 
             align-items: center; 
@@ -219,7 +217,38 @@ HTML_TEMPLATE = '''
             display: block; 
         }
 
-        /* KOPYALANAMAZ BUTONLAR */
+        .file-preview {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--hover-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 4px 10px;
+            margin: 4px;
+            font-size: 12px;
+        }
+        .file-preview .file-name {
+            color: var(--text-main);
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .file-preview .file-size {
+            color: var(--text-muted);
+            font-size: 10px;
+        }
+        .file-preview .remove-file {
+            cursor: pointer;
+            color: var(--accent);
+            font-weight: bold;
+            margin-left: 4px;
+        }
+        .file-preview .remove-file:hover {
+            color: white;
+        }
+
         .no-select {
             user-select: none;
             -webkit-user-select: none;
@@ -271,7 +300,6 @@ HTML_TEMPLATE = '''
         .stop-btn:hover { transform: scale(1.1); background: #dc2626; }
         @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
         
-        /* Think ve Search butonları kopyalanamaz */
         .feature-btn {
             user-select: none;
             -webkit-user-select: none;
@@ -372,6 +400,8 @@ HTML_TEMPLATE = '''
 
     <footer id="input-area" class="w-full shrink-0 z-20 relative">
         <div class="w-full max-w-3xl mx-auto input-wrapper glow-fx shadow-lg">
+            <div id="filePreviewContainer" class="flex flex-wrap items-center gap-2 mb-2 p-1">
+            </div>
             <div id="imagePreviewContainer" class="hidden flex flex-wrap items-center gap-2 mb-2 p-1">
             </div>
 
@@ -430,7 +460,7 @@ HTML_TEMPLATE = '''
             copy: "Kopyala", edit: "Düzenle", retry: "Yeniden Dene", download: "İndir", skip: "Atla",
             thinkButton: "💭 Düşünüyor", thinkProcess: "💭 Düşünce Sürecini Göster", hideThink: "Gizle",
             accountSettings: "Hesap Ayarları", username: "Kullanıcı Adı", theme: "Tema", language: "Dil", save: "Kaydet",
-            stopMessage: "Mesaj üretimi durduruldu!"
+            stopMessage: "Mesaj üretimi durduruldu!", fileReadError: "Dosya okuma hatası!"
         },
         EN: { 
             newChat: "New Chat", history: "Chat History", think: "Think", search: "Search", 
@@ -439,7 +469,7 @@ HTML_TEMPLATE = '''
             copy: "Copy", edit: "Edit", retry: "Retry", download: "Download", skip: "Skip",
             thinkButton: "💭 Thinking", thinkProcess: "💭 Show Thinking Process", hideThink: "Hide",
             accountSettings: "Account Settings", username: "Username", theme: "Theme", language: "Language", save: "Save",
-            stopMessage: "Message generation stopped!"
+            stopMessage: "Message generation stopped!", fileReadError: "File read error!"
         },
         RU: { 
             newChat: "Новый чат", history: "История чатов", think: "Думать", search: "Поиск", 
@@ -448,11 +478,10 @@ HTML_TEMPLATE = '''
             copy: "Копировать", edit: "Изменить", retry: "Повторить", download: "Скачать", skip: "Пропустить",
             thinkButton: "💭 Думаю", thinkProcess: "💭 Показать процесс мышления", hideThink: "Скрыть",
             accountSettings: "Настройки аккаунта", username: "Имя пользователя", theme: "Тема", language: "Язык", save: "Сохранить",
-            stopMessage: "Генерация сообщения остановлена!"
+            stopMessage: "Генерация сообщения остановлена!", fileReadError: "Ошибка чтения файла!"
         }
     };
 
-    // LocalStorage'dan veri yükleme
     let threads = [];
     let activeThreadId = null;
     let appLang = localStorage.getItem('mnz_lang') || 'TR';
@@ -490,6 +519,7 @@ HTML_TEMPLATE = '''
     }
     
     let currentImagesBase64 = []; 
+    let currentFiles = []; // { name, content, size, type }
     let skipThinking = false;
     let isGenerating = false;
     let abortController = null;
@@ -806,12 +836,40 @@ HTML_TEMPLATE = '''
         });
     }
 
+    function formatFileSize(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function renderFilePreviews() {
+        const container = document.getElementById('filePreviewContainer');
+        container.innerHTML = '';
+        currentFiles.forEach((file, index) => {
+            const fileDiv = document.createElement('div');
+            fileDiv.className = 'file-preview glow-fx';
+            fileDiv.innerHTML = `
+                <span class="file-name">📄 ${file.name}</span>
+                <span class="file-size">(${formatFileSize(file.size)})</span>
+                <span class="remove-file" onclick="removeFile(${index})">✕</span>
+            `;
+            container.appendChild(fileDiv);
+        });
+    }
+
+    window.removeFile = function(index) {
+        currentFiles.splice(index, 1);
+        renderFilePreviews();
+    }
+
     function handleFilesSelect(e) {
         const files = Array.from(e.target.files);
         if(!files.length) return;
         
         const images = files.filter(f => f.type.startsWith('image/')).slice(0, 10);
+        const otherFiles = files.filter(f => !f.type.startsWith('image/'));
         
+        // Görselleri işle (resim önizleme için)
         if(images.length > 0) {
             images.forEach(file => {
                 if (currentImagesBase64.length >= 10) return;
@@ -824,6 +882,47 @@ HTML_TEMPLATE = '''
                 reader.readAsDataURL(file);
             });
         }
+        
+        // Diğer dosyaları işle (içeriğini oku)
+        otherFiles.forEach(file => {
+            if (currentFiles.length >= 10) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                let content = event.target.result;
+                // Metin dosyası mı kontrol et
+                if (file.type.startsWith('text/') || 
+                    file.name.endsWith('.txt') || 
+                    file.name.endsWith('.js') || 
+                    file.name.endsWith('.py') ||
+                    file.name.endsWith('.json') ||
+                    file.name.endsWith('.html') ||
+                    file.name.endsWith('.css') ||
+                    file.name.endsWith('.md')) {
+                    // Metin dosyası - içeriği al
+                    currentFiles.push({
+                        name: file.name,
+                        content: content,
+                        size: file.size,
+                        type: 'text'
+                    });
+                } else {
+                    // Binary dosya - sadece bilgi göster
+                    currentFiles.push({
+                        name: file.name,
+                        content: null,
+                        size: file.size,
+                        type: 'binary'
+                    });
+                }
+                renderFilePreviews();
+                showToast(`${file.name} yüklendi`);
+            };
+            reader.onerror = () => {
+                showToast(dict[appLang].fileReadError + ' ' + file.name);
+            };
+            reader.readAsText(file);
+        });
+        
         e.target.value = '';
     }
 
@@ -942,8 +1041,23 @@ HTML_TEMPLATE = '''
     }
 
     async function send(isRetry = false) {
-        const val = userInput.value.trim();
+        let val = userInput.value.trim();
         const imagesToSend = [...currentImagesBase64];
+        const filesToSend = [...currentFiles];
+        
+        // Dosya içeriklerini mesaja ekle
+        if (filesToSend.length > 0) {
+            let fileContent = "\\n\\n[Dosyalar]:\\n";
+            for (const file of filesToSend) {
+                if (file.content) {
+                    fileContent += `\\n--- ${file.name} ---\\n${file.content}\\n`;
+                } else {
+                    fileContent += `\\n--- ${file.name} --- (Binary dosya, içerik gösterilemiyor, boyut: ${formatFileSize(file.size)})\\n`;
+                }
+            }
+            val = (val ? val + fileContent : fileContent);
+        }
+        
         if((!val && imagesToSend.length === 0) || isGenerating) return;
 
         if(chatBox.querySelector('#emptyTitleText')) chatBox.innerHTML = '';
@@ -968,7 +1082,9 @@ HTML_TEMPLATE = '''
         userInput.style.height = 'auto';
         sendBtn.classList.remove('active');
         currentImagesBase64 = [];
+        currentFiles = [];
         renderImagePreviews();
+        renderFilePreviews();
 
         isGenerating = true;
         skipThinking = false;
@@ -1054,7 +1170,6 @@ HTML_TEMPLATE = '''
                             if (delta.content) {
                                 fullContentRaw += delta.content;
                                 
-                                // Think tag'lerini işle ve gizle
                                 if (isThinkEnabled) {
                                     let thinkRegex = /<think>([\\s\\S]*?)<\\/think>/g;
                                     let match;
