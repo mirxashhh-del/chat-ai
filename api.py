@@ -10,7 +10,8 @@ CORS(app)
 
 API_KEYS = [
     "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",
-    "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"
+    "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",
+    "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"
 ]
 key_index = 0
 
