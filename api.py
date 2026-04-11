@@ -105,34 +105,7 @@ HTML_TEMPLATE = '''
             --glow-shadow: rgba(0, 0, 0, 0.15);
         }
 
-        /* ÇENTİK DÜZELTMESİ YAPILMIŞ BODY */
-        html, body { 
-            background-color: var(--bg-color); 
-            margin: 0; 
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-        }
-
-        body { 
-            color: var(--text-main); 
-            font-family: 'Inter', sans-serif; 
-            height: 100svh; 
-            display: flex; 
-            flex-direction: column;
-            transition: background-color 0.4s ease, color 0.4s ease; 
-            -webkit-tap-highlight-color: transparent; 
-            /* İçeriği çentik alanından kurtarır ama arka planı yayar */
-            padding-left: env(safe-area-inset-left);
-            padding-right: env(safe-area-inset-right);
-        }
-
-        header {
-            /* Çentik alanı kadar üstten boşluk bırakır */
-            padding-top: env(safe-area-inset-top) !important;
-            height: calc(56px + env(safe-area-inset-top)) !important;
-        }
+        body { background-color: var(--bg-color); color: var(--text-main); font-family: 'Inter', sans-serif; height: 100svh; display: flex; overflow: hidden; margin: 0; transition: background-color 0.4s ease, color 0.4s ease; -webkit-tap-highlight-color: transparent; }
 
         @keyframes springUp {
             0% { opacity: 0; transform: translateY(30px) scale(0.9); filter: blur(4px); }
@@ -156,7 +129,7 @@ HTML_TEMPLATE = '''
         .glow-fx { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
         .glow-fx:hover, .glow-fx:focus-within { animation: glowPulse 0.6s ease-out; }
 
-        #sidebar { background-color: var(--sidebar-bg); transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); border-right: 1px solid var(--border-color); padding-top: env(safe-area-inset-top); }
+        #sidebar { background-color: var(--sidebar-bg); transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); border-right: 1px solid var(--border-color); }
         .sidebar-open { transform: translateX(0) !important; }
 
         .chat-container { flex: 1; overflow-y: auto; padding-bottom: 20px; scroll-behavior: smooth; }
@@ -172,7 +145,7 @@ HTML_TEMPLATE = '''
         .user-bubble { background-color: var(--user-msg); padding: 10px 16px; border-radius: 20px; border-bottom-right-radius: 4px; border: 1px solid var(--border-color); }
         .assistant-bubble { padding: 4px 0; width: 100%; }
 
-        #input-area { background: var(--bg-color); padding: 10px 16px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border-color); }
+        #input-area { background: var(--bg-color); padding: 10px 16px 16px 16px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border-color); }
         .input-wrapper { background: var(--input-bg); border-radius: 24px; display: flex; flex-direction: column; padding: 8px 12px; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
         .input-wrapper:focus-within { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
 
@@ -397,7 +370,7 @@ HTML_TEMPLATE = '''
 </div>
 
 <div class="flex-1 flex flex-col w-full relative" onclick="hideContextMenu()">
-    <header class="flex items-center justify-between px-4 border-b border-[var(--border-color)] shrink-0 bg-[var(--bg-color)] z-10 relative">
+    <header class="h-14 flex items-center justify-between px-4 border-b border-[var(--border-color)] shrink-0 bg-[var(--bg-color)] z-10 relative">
         <button onclick="toggleSidebar()" class="p-2 -ml-2 rounded-lg action-btn glow-fx">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
         </button>
@@ -1416,5 +1389,4 @@ def chat_stream():
 
 if __name__ == '__main__':
     port = int(os.environ.get("PORT", 5000))
-    app.run(host='0.0.0.0', port=port)
-    
+    app.run(host='0.0.0.0', port=port) a 
