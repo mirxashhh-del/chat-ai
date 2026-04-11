@@ -11,9 +11,8 @@ CORS(app)
 # -------------------------------------------------------------
 # 1. API KEY VE YENİ MODELLER AYARI
 # -------------------------------------------------------------
-API_KEYS = [
-    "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",
-    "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"
+API_KEY = [
+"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"
 ]
 key_index = 0
 
