@@ -160,7 +160,7 @@ HTML_TEMPLATE = '''
         .send-btn.active { opacity: 1; cursor: pointer; transform: scale(1.1); }
         .send-btn.active:hover { background: var(--accent); color: white; transform: scale(1.2) rotate(5deg); }
 
-        /* SABİT MODEL SELECT MENÜSÜ - DEĞİŞMEZ ŞEKİL */
+        /* SABİT MODEL SELECT MENÜSÜ */
         .model-select-container { position: relative; display: inline-block; }
         .model-select-button { display: flex; align-items: center; gap: 8px; background: var(--hover-bg); border: 1px solid var(--border-color); border-radius: 20px; padding: 6px 12px; cursor: pointer; transition: all 0.2s ease; }
         .model-select-button:hover { background: var(--user-msg); border-color: var(--accent); }
@@ -177,12 +177,46 @@ HTML_TEMPLATE = '''
         .prose p { margin-bottom: 10px; }
         .prose p:last-child { margin-bottom: 0; }
 
-        /* DÜŞÜNME BUTONU - SADECE SİMGE */
-        .think-button { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; background: var(--hover-bg); border: 1px solid var(--accent); border-radius: 20px; padding: 4px 12px; margin-bottom: 8px; font-size: 12px; color: var(--accent); transition: all 0.2s ease; }
-        .think-button:hover { background: var(--accent); color: white; transform: scale(1.02); }
-        .think-button .think-icon { font-size: 14px; }
-        .think-content-panel { display: none; background: var(--code-bg); border-radius: 12px; padding: 12px; margin-top: 8px; font-size: 12px; color: var(--text-muted); border-left: 3px solid var(--accent); white-space: pre-wrap; max-height: 300px; overflow-y: auto; }
-        .think-content-panel.show { display: block; }
+        /* DÜŞÜNME BUTONU - GİZLİ MENÜ İÇİN */
+        .think-button { 
+            display: inline-flex; 
+            align-items: center; 
+            gap: 6px; 
+            cursor: pointer; 
+            background: var(--hover-bg); 
+            border: 1px solid var(--accent); 
+            border-radius: 20px; 
+            padding: 4px 12px; 
+            margin-bottom: 8px; 
+            font-size: 12px; 
+            color: var(--accent); 
+            transition: all 0.2s ease; 
+        }
+        .think-button:hover { 
+            background: var(--accent); 
+            color: white; 
+            transform: scale(1.02); 
+        }
+        .think-button .think-icon { 
+            font-size: 14px; 
+        }
+        .think-content-panel { 
+            display: none; 
+            background: var(--code-bg); 
+            border-radius: 12px; 
+            padding: 12px; 
+            margin-top: 8px; 
+            margin-bottom: 12px;
+            font-size: 12px; 
+            color: var(--text-muted); 
+            border-left: 3px solid var(--accent); 
+            white-space: pre-wrap; 
+            max-height: 300px; 
+            overflow-y: auto; 
+        }
+        .think-content-panel.show { 
+            display: block; 
+        }
 
         .glass-overlay { background: rgba(0,0,0,0.6); backdrop-filter: blur(8px); transition: opacity 0.4s ease; }
         .modal-content { background: var(--modal-bg); border: 1px solid var(--border-color); }
@@ -297,7 +331,6 @@ HTML_TEMPLATE = '''
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
         </button>
         
-        <!-- SABİT MODEL SELECT MENÜSÜ -->
         <div class="model-select-container" id="modelSelectContainer">
             <div class="model-select-button" id="modelSelectButton">
                 <span id="selectedModelName">Qwen 2.5 Coder 32B</span>
@@ -380,7 +413,7 @@ HTML_TEMPLATE = '''
             footerText: "AI modelleri hata yapabilir. (Enter: alt satır, Ctrl+Enter: gönder)", 
             placeholder: "Mesajınızı yazın... (Ctrl+Enter)", emptyTitle: "Sisteme sızmaya hazır mısın?", 
             copy: "Kopyala", edit: "Düzenle", retry: "Yeniden Dene", download: "İndir", skip: "Atla",
-            thinkButton: "💭 Düşünüyor", thinkProcess: "💭 Düşünce Süreci", hideThink: "Gizle",
+            thinkButton: "💭 Düşünüyor", thinkProcess: "💭 Düşünce Sürecini Göster", hideThink: "Gizle",
             accountSettings: "Hesap Ayarları", username: "Kullanıcı Adı", theme: "Tema", language: "Dil", save: "Kaydet"
         },
         EN: { 
@@ -388,7 +421,7 @@ HTML_TEMPLATE = '''
             footerText: "AI can make mistakes. (Enter: new line, Ctrl+Enter: send)", 
             placeholder: "Type your message... (Ctrl+Enter)", emptyTitle: "Ready to breach the system?", 
             copy: "Copy", edit: "Edit", retry: "Retry", download: "Download", skip: "Skip",
-            thinkButton: "💭 Thinking", thinkProcess: "💭 Thinking Process", hideThink: "Hide",
+            thinkButton: "💭 Thinking", thinkProcess: "💭 Show Thinking Process", hideThink: "Hide",
             accountSettings: "Account Settings", username: "Username", theme: "Theme", language: "Language", save: "Save"
         },
         RU: { 
@@ -396,7 +429,7 @@ HTML_TEMPLATE = '''
             footerText: "ИИ может ошибаться. (Enter: новая строка, Ctrl+Enter: отправить)", 
             placeholder: "Напишите сообщение... (Ctrl+Enter)", emptyTitle: "Готов взломать систему?", 
             copy: "Копировать", edit: "Изменить", retry: "Повторить", download: "Скачать", skip: "Пропустить",
-            thinkButton: "💭 Думаю", thinkProcess: "💭 Процесс мышления", hideThink: "Скрыть",
+            thinkButton: "💭 Думаю", thinkProcess: "💭 Показать процесс мышления", hideThink: "Скрыть",
             accountSettings: "Настройки аккаунта", username: "Имя пользователя", theme: "Тема", language: "Язык", save: "Сохранить"
         }
     };
@@ -448,6 +481,7 @@ HTML_TEMPLATE = '''
     let isSearchEnabled = false;
     let pressTimer;
     let contextTargetMsg = null;
+    let currentThinkContent = "";
 
     function encodeCode(code) { return btoa(unescape(encodeURIComponent(code))); }
     function decodeCode(b64) { return decodeURIComponent(escape(atob(b64))); }
@@ -489,7 +523,6 @@ HTML_TEMPLATE = '''
         
         updateLanguageUI();
         
-        // Model dropdown event listeners
         document.getElementById('modelSelectButton').addEventListener('click', function(e) {
             e.stopPropagation();
             document.getElementById('modelSelectContainer').classList.toggle('open');
@@ -506,7 +539,6 @@ HTML_TEMPLATE = '''
                 localStorage.setItem('mnz_model_name', name);
                 document.getElementById('selectedModelName').innerText = name;
                 document.getElementById('modelSelectContainer').classList.remove('open');
-                // Toast mesajı yok - sessiz model seçimi
             });
         });
         
@@ -580,32 +612,30 @@ HTML_TEMPLATE = '''
         appLang = val;
         localStorage.setItem('mnz_lang', val);
         updateLanguageUI();
-        // Toast mesajını da güncelle
         showToast(dict[appLang].language + ": " + val);
     }
 
     function updateLanguageUI() {
-        // Tüm data-i18n etiketlerini güncelle
         document.querySelectorAll('[data-i18n]').forEach(el => {
             const key = el.getAttribute('data-i18n');
             if(dict[appLang][key]) el.innerText = dict[appLang][key];
         });
         
-        // Placeholder güncelle
         document.getElementById('userInput').placeholder = dict[appLang].placeholder;
         
-        // Empty title güncelle
         const emptyEl = document.getElementById('emptyTitleText');
         if(emptyEl) emptyEl.innerText = dict[appLang].emptyTitle;
         
-        // Buton etiketlerini güncelle
         document.querySelectorAll('.t-copy').forEach(el => el.innerText = dict[appLang].copy);
         document.querySelectorAll('.t-dl').forEach(el => el.innerText = dict[appLang].download);
         document.querySelectorAll('.t-skip').forEach(el => el.innerText = dict[appLang].skip);
         
-        // Think butonlarını güncelle (varsa)
         document.querySelectorAll('.think-button .think-text').forEach(el => {
-            el.innerText = dict[appLang].thinkButton;
+            if(el.closest('.think-button')?.classList.contains('show')) {
+                el.innerText = dict[appLang].hideThink;
+            } else {
+                el.innerText = dict[appLang].thinkProcess;
+            }
         });
     }
 
@@ -683,7 +713,6 @@ HTML_TEMPLATE = '''
     function createNewChat(switchView = true) {
         if(isGenerating) return;
         
-        // Boş sohbet varsa sil
         const emptyChats = threads.filter(t => t.messages.length === 0);
         emptyChats.forEach(empty => {
             threads = threads.filter(t => t.id !== empty.id);
@@ -828,12 +857,16 @@ HTML_TEMPLATE = '''
 
     function toggleThinkContent(btn, msgId) {
         const contentDiv = document.getElementById(`think-hidden-${msgId}`);
+        const thinkTextSpan = btn.querySelector('.think-text');
+        
         if(contentDiv.classList.contains('show')) {
             contentDiv.classList.remove('show');
-            btn.querySelector('.think-text').innerText = dict[appLang].thinkProcess;
+            thinkTextSpan.innerText = dict[appLang].thinkProcess;
+            btn.classList.remove('show');
         } else {
             contentDiv.classList.add('show');
-            btn.querySelector('.think-text').innerText = dict[appLang].hideThink;
+            thinkTextSpan.innerText = dict[appLang].hideThink;
+            btn.classList.add('show');
         }
     }
 
@@ -974,6 +1007,8 @@ HTML_TEMPLATE = '''
             const reader = response.body.getReader();
             const decoder = new TextDecoder("utf-8");
             let buffer = "";
+            let inThinkTag = false;
+            let thinkBuffer = "";
 
             while (true) {
                 const { done, value } = await reader.read();
@@ -1002,26 +1037,46 @@ HTML_TEMPLATE = '''
                             }
 
                             if (delta.content) {
-                                fullContentRaw += delta.content;
+                                let chunk = delta.content;
+                                fullContentRaw += chunk;
                                 
-                                if (fullContentRaw.includes('<think>') && isThinkEnabled) {
-                                    if(!thinkBoxCreated) {
-                                        thinkBoxCreated = true;
-                                        thinkContainer.innerHTML = `
-                                        <div class="think-button" onclick="toggleThinkContent(this, '${msgId}')">
-                                            <span class="think-icon">💭</span>
-                                            <span class="think-text">${dict[appLang].thinkProcess}</span>
-                                        </div>
-                                        <div id="think-hidden-${msgId}" class="think-content-panel"></div>`;
-                                    }
-
-                                    let thinkMatch = fullContentRaw.match(/<think>([\\s\\S]*?)<\\/think>/);
-                                    if (thinkMatch && !skipThinking) {
-                                        fullThink = thinkMatch[1];
-                                        const thinkTextEl = document.getElementById(`think-hidden-${msgId}`);
-                                        if(thinkTextEl) thinkTextEl.innerText = fullThink;
+                                // Think tag'lerini işle
+                                if (isThinkEnabled) {
+                                    for (let i = 0; i < chunk.length; i++) {
+                                        let char = chunk[i];
+                                        thinkBuffer += char;
+                                        
+                                        if (!inThinkTag && thinkBuffer.includes('<think>')) {
+                                            inThinkTag = true;
+                                            thinkBuffer = '';
+                                        }
+                                        
+                                        if (inThinkTag && thinkBuffer.includes('</think>')) {
+                                            inThinkTag = false;
+                                            let thinkContent = thinkBuffer.replace('</think>', '');
+                                            fullThink += thinkContent;
+                                            thinkBuffer = '';
+                                        }
+                                        
+                                        if (inThinkTag) {
+                                            // Think içeriğini gizli panele ekle
+                                            if (!thinkBoxCreated) {
+                                                thinkBoxCreated = true;
+                                                thinkContainer.innerHTML = `
+                                                <div class="think-button" onclick="toggleThinkContent(this, '${msgId}')">
+                                                    <span class="think-icon">💭</span>
+                                                    <span class="think-text">${dict[appLang].thinkProcess}</span>
+                                                </div>
+                                                <div id="think-hidden-${msgId}" class="think-content-panel"></div>`;
+                                            }
+                                            const thinkTextEl = document.getElementById(`think-hidden-${msgId}`);
+                                            if(thinkTextEl && !skipThinking) {
+                                                thinkTextEl.innerText = fullThink;
+                                            }
+                                        }
                                     }
                                     
+                                    // Think tag'lerini temizle
                                     finalContent = fullContentRaw.replace(/<think>[\\s\\S]*?<\\/think>/g, '').trim();
                                 } else {
                                     finalContent = fullContentRaw;
@@ -1145,7 +1200,6 @@ def chat_stream():
     model = data.get('model', 'Qwen/Qwen2.5-Coder-32B-Instruct')
     images_b64 = data.get('images', [])
     
-    # Sadece desteklenen modelleri kullan
     if model not in SUPPORTED_MODELS:
         model = 'Qwen/Qwen2.5-Coder-32B-Instruct'
     
@@ -1157,7 +1211,7 @@ def chat_stream():
     
     current_persona = PERSONA
     if think_enabled:
-        current_persona += "\n\n[SYSTEM OVERRIDE: THINK MODE ACTIVATED]: You MUST think step-by-step. You MUST wrap your entire internal thought process inside <think> and </think> XML tags before giving your final output. This is a REAL thinking process, not just a simulation. Only use <think> tags for your internal reasoning."
+        current_persona += "\n\n[SYSTEM OVERRIDE: THINK MODE ACTIVATED]: You MUST think step-by-step. You MUST wrap your entire internal thought process inside <think> and </think> XML tags before giving your final output. This is a REAL thinking process, not just a simulation. Only use <think> tags for your internal reasoning. Never show the content inside <think> tags in your final response - it should be hidden."
     
     if search_enabled:
         current_persona += "\n\n[SYSTEM OVERRIDE: SEARCH MODULE ACTIVATED]: You have REAL-TIME internet access. You MUST search your knowledge base and provide up-to-date, accurate information. If asked for current events or latest information, provide specific details with timestamps when possible."
