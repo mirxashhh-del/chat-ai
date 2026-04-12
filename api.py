@@ -382,12 +382,12 @@ HTML_TEMPLATE = '''
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </div>
             <div class="model-dropdown-panel" id="modelDropdownPanel">
-                <div class="model-option-item" data-value="Qwen/Qwen2.5-Coder-32B-Instruct" data-name="Qwen 2.5 Coder 32B">Qwen 2.5 Coder 32B (Kod)</div>
-                <div class="model-option-item" data-value="deepseek-ai/DeepSeek-R1" data-name="DeepSeek R1">DeepSeek R1 (Mantık/Chat)</div>
-                <div class="model-option-item" data-value="openai/gpt-oss-120b" data-name="GPT-OSS 120B">GPT-OSS 120B (Güçlü Chat)</div>
-                <div class="model-option-item" data-value="Qwen/Qwen2.5-7B-Instruct-1M" data-name="Qwen 2.5 7B">Qwen 2.5 7B Instruct 1M</div>
-                <div class="model-option-item" data-value="Qwen/Qwen3-4B-Thinking-2507" data-name="Qwen 3 4B">Qwen 3 4B Thinking</div>
-                <div class="model-option-item" data-value="HauhauCS/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive" data-name="Qwen3.5 9B Uncensored Aggressive">Qwen3.5 9B Uncensored Aggressive (Tam Sansürsüz)</div>
+            <div class="model-option-item" data-value="Qwen/Qwen2.5-Coder-32B-Instruct" data-name="Qwen 2.5 Coder 32B">Qwen 2.5 Coder 32B (Kod)</div>
+            <div class="model-option-item" data-value="deepseek-ai/DeepSeek-R1" data-name="DeepSeek R1">DeepSeek R1 (Mantık/Chat)</div>
+            <div class="model-option-item" data-value="openai/gpt-oss-120b" data-name="GPT-OSS 120B">GPT-OSS 120B (Güçlü Chat)</div>
+            <div class="model-option-item" data-value="Qwen/Qwen2.5-7B-Instruct-1M" data-name="Qwen 2.5 7B">Qwen 2.5 7B Instruct 1M</div>
+            <div class="model-option-item" data-value="Qwen/Qwen3-4B-Thinking-2507" data-name="Qwen 3 4B">Qwen 3 4B Thinking</div>
+            <div class="model-option-item" data-value="HauhauCS/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive" data-name="Qwen3.5 9B Uncensored Aggressive">Qwen3.5 9B Uncensored Aggressive (Tam Sansürsüz)</div>
             </div>
         </div>
 
