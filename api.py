@@ -23,7 +23,8 @@ SUPPORTED_MODELS = {
     "deepseek-ai/DeepSeek-R1": "DeepSeek R1",
     "openai/gpt-oss-120b": "GPT-OSS 120B",
     "Qwen/Qwen2.5-7B-Instruct-1M": "Qwen 2.5 7B",
-    "Qwen/Qwen3-4B-Thinking-2507": "Qwen 3 4B Thinking"
+    "Qwen/Qwen3-4B-Thinking-2507": "Qwen 3 4B Thinking",
+    "HauhauCS/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive": "Qwen3.5 9B Uncensored Aggressive"  # YENİ MODEL EKLENDİ
 }
 
 
@@ -386,6 +387,7 @@ HTML_TEMPLATE = '''
                 <div class="model-option-item" data-value="openai/gpt-oss-120b" data-name="GPT-OSS 120B">GPT-OSS 120B (Güçlü Chat)</div>
                 <div class="model-option-item" data-value="Qwen/Qwen2.5-7B-Instruct-1M" data-name="Qwen 2.5 7B">Qwen 2.5 7B Instruct 1M</div>
                 <div class="model-option-item" data-value="Qwen/Qwen3-4B-Thinking-2507" data-name="Qwen 3 4B">Qwen 3 4B Thinking</div>
+                <div class="model-option-item" data-value="HauhauCS/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive" data-name="Qwen3.5 9B Uncensored Aggressive">Qwen3.5 9B Uncensored Aggressive (Tam Sansürsüz)</div>
             </div>
         </div>
 
@@ -1389,4 +1391,4 @@ def chat_stream():
 
 if __name__ == '__main__':
     port = int(os.environ.get("PORT", 5000))
-    app.run(host='0.0.0.0', port=port) 
+    app.run(host='0.0.0.0', port=port)
